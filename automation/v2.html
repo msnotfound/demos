@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Automations Lab by Mayank Sahu — Self-hosted AI &amp; deterministic webhook pipelines. Replay real runs, inspect inline schema diffs, and test 4 live backends." />
+  <meta name="description" content="Automations Lab by Mayank Sahu — Self-hosted AI &amp; deterministic webhook pipelines. Step through sample runs, inspect inline schema diffs, and test 4 live backends." />
   <title>Automations Lab — Mayank Sahu</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d1016'/%3E%3Crect x='9' y='9' width='14' height='14' rx='3' fill='%23d1ff48'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -194,10 +194,6 @@
 
     /* Sections */
     .sec { padding: 72px 0; }
-    .sec-badge {
-      display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 6px;
-      background: var(--accent-soft); color: var(--accent-text); font-family: var(--font-mono); font-size: 0.72rem; margin-bottom: 14px;
-    }
     .sec-icon {
       width: 28px; height: 28px; border-radius: 7px; background: var(--accent-soft); color: var(--accent-text);
       border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
@@ -439,7 +435,7 @@
           <p class="hero-sub">Every WhatsApp triage, GST invoice parse, grounded SOP answer, and CRM sync in one inspectable stack—deployed directly into your own VPC with full Git ownership.</p>
           <div class="hero-ctas">
             <a href="#tour" class="btn btn--accent">Try workbench live</a>
-            <a href="#replay" class="btn btn--raised">Watch a real run</a>
+            <a href="#replay" class="btn btn--raised">Watch a sample run</a>
           </div>
         </div>
 
@@ -472,9 +468,8 @@
       <div class="rule"></div>
 
       <section class="sec inner" id="replay">
-        <span class="sec-badge">Replay of a real run, sped up</span>
-        <h2>Watch a workflow handle real traffic</h2>
-        <p class="sec-desc">Pick a recorded scenario or enter your own event below. Step through HMAC verification, schema parsing, and atomic writes—nothing leaves your browser.</p>
+        <h2>Step through a sample execution</h2>
+        <p class="sec-desc">Pick a recorded scenario or enter your own event below. Follow signature verification, schema parsing, and atomic writes—nothing leaves your browser.</p>
 
         <div class="task-3">
           <button type="button" class="task-card" data-rep="crm" aria-pressed="true"><strong>Qualify WhatsApp lead &rarr; CRM</strong><span>POST /webhook/lead</span></button>
@@ -658,7 +653,7 @@ GSTIN: 27AABCU9603R1ZM
                   <div style="display:grid;gap:10px;align-content:start;">
                     <div><label class="lbl" for="ragQuestion">Question</label><input class="inp" id="ragQuestion" value="What is the SLA and staging verification process?" /></div>
                     <div><label class="lbl" for="ragDocs">SOP markdown</label><textarea class="txt" id="ragDocs" style="min-height:140px;">## Staging &amp; Verification
-Every workflow deploys to a staging endpoint where real test payloads are verified before final production launch.
+Every workflow deploys to a staging endpoint where sample test payloads are verified before production launch.
 
 ## SLA &amp; Incident Response
 Production webhooks include HMAC signature checks and idempotency keys. Critical alerts route to #ops-alerts within 5 minutes.</textarea></div>
@@ -1006,7 +1001,7 @@ Production webhooks include HMAC signature checks and idempotency keys. Critical
       }
 
       document.querySelectorAll(".sec").forEach((sec) => {
-        const heads = sec.querySelectorAll(".sec-icon, .sec-badge, h2, .sec-desc");
+        const heads = sec.querySelectorAll(".sec-icon, h2, .sec-desc");
         revealGroup(heads, { y: 20, stagger: 0.07, duration: 0.65 }, sec);
       });
 
