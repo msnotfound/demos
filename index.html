@@ -47,6 +47,7 @@
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    .theme-switching *, .theme-switching *::before, .theme-switching *::after { transition: none !important; }
     html, body {
       background: var(--bg);
       color: var(--fg);
@@ -108,13 +109,14 @@
     .nav {
       display: flex;
       align-items: center;
-      gap: 28px;
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
+      gap: 26px;
+      font-size: 0.88rem;
       color: var(--fg-2);
     }
     .nav a { padding: 8px 0; transition: color 0.18s ease; }
-    .nav a:hover { color: var(--accent); }
+    @media (hover: hover) and (pointer: fine) {
+      .nav a:hover { color: var(--accent); }
+    }
     .hdr-actions { display: flex; align-items: center; gap: 8px; }
 
     /* Icon-only Theme & Mobile Menu Triggers */
@@ -346,7 +348,7 @@
     .w-arrow {
       width: 36px;
       height: 36px;
-      border-radius: 50%;
+      border-radius: 4px;
       border: 1px solid var(--line-strong);
       display: grid;
       place-items: center;
@@ -418,9 +420,8 @@
     }
     .preview-orb {
       position: fixed;
-      width: 74px;
-      height: 74px;
-      border-radius: 50%;
+      padding: 8px 14px;
+      border-radius: 4px;
       background: var(--accent);
       color: var(--accent-ink);
       pointer-events: none;
@@ -484,13 +485,12 @@
     }
     .eq-pills { display: flex; flex-wrap: wrap; gap: 6px; }
     .eq-pill {
-      min-height: 34px;
-      padding: 0 10px;
-      border-radius: 999px;
+      min-height: 36px;
+      padding: 0 11px;
+      border-radius: 4px;
       border: 1px solid var(--line-strong);
       background: var(--surface);
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
+      font-size: 0.78rem;
       color: var(--fg-2);
     }
     .eq-pill[aria-pressed="true"] {
@@ -552,11 +552,11 @@
       transform: translate(-50%, -50%);
       min-height: 36px;
       padding: 0 12px;
-      border-radius: 999px;
+      border-radius: 4px;
       background: var(--accent);
       color: var(--accent-ink);
       font-family: var(--font-mono);
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
@@ -706,6 +706,7 @@
       border: 1px solid var(--line-strong);
       background: var(--surface-raised);
       box-shadow: var(--shadow-card);
+      overscroll-behavior: contain;
       display: grid;
       gap: 12px;
       opacity: 0;
@@ -744,22 +745,21 @@
     .est-pill[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
     .est-input {
       width: 100%;
-      min-height: 40px;
-      padding: 8px 10px;
-      border-radius: 3px;
+      min-height: 42px;
+      padding: 8px 12px;
+      border-radius: 4px;
       border: 1px solid var(--line-strong);
       background: var(--bg);
       color: var(--fg);
-      font-size: 0.86rem;
+      font-size: 16px;
     }
     .est-toggle {
       min-height: 44px;
       padding: 0 16px;
-      border-radius: 999px;
+      border-radius: 4px;
       background: var(--accent);
       color: var(--accent-ink);
-      font-family: var(--font-mono);
-      font-size: 0.76rem;
+      font-size: 0.84rem;
       font-weight: 600;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
       display: inline-flex;
@@ -767,7 +767,9 @@
       gap: 8px;
       pointer-events: auto;
     }
-    .est-toggle:hover { transform: translateY(-2px); }
+    @media (hover: hover) and (pointer: fine) {
+      .est-toggle:hover { transform: translateY(-2px); }
+    }
 
     @media (max-width: 960px) {
       .wrap { width: min(1320px, 100% - 32px); }
@@ -854,13 +856,13 @@
 
   <header class="hdr">
     <div class="wrap hdr-in">
-      <a href="#top" class="brand">studio.mayanksahu.dev</a>
+      <a href="#top" class="brand">Mayank Sahu Studio</a>
       <nav class="nav" aria-label="Studio navigation">
-        <a href="#work">01_BUILDS</a>
-        <a href="#craft-lab">02_CRAFT</a>
-        <a href="#guarantees">03_PROCESS</a>
-        <a href="./automation/">AUTOMATIONS_LAB &nearr;</a>
-        <a href="https://mayanksahu.dev/" target="_blank" rel="noopener">SYSTEMS_SITE &nearr;</a>
+        <a href="#work">Builds</a>
+        <a href="#craft-lab">Interactive craft</a>
+        <a href="#guarantees">How builds ship</a>
+        <a href="./automation/">Automations Lab</a>
+        <a href="https://mayanksahu.dev/" target="_blank" rel="noopener">Systems portfolio</a>
       </nav>
       <div class="hdr-actions">
         <button type="button" class="btn-icon" id="themeBtn" aria-label="Toggle color theme" title="Toggle theme">
@@ -881,11 +883,11 @@
       </div>
     </div>
     <nav class="mob-drawer" id="mobDrawer" aria-label="Mobile navigation">
-      <a href="#work"><span>01 · Shipped Builds</span><span>&darr;</span></a>
-      <a href="#craft-lab"><span>02 · Interactive Craft</span><span>&darr;</span></a>
-      <a href="#guarantees"><span>03 · How Builds Ship</span><span>&darr;</span></a>
-      <a href="./automation/"><span>Automations Lab</span><span>&nearr;</span></a>
-      <a href="https://mayanksahu.dev/" target="_blank" rel="noopener"><span>mayanksahu.dev</span><span>&nearr;</span></a>
+      <a href="#work"><span>Shipped builds</span><span>&darr;</span></a>
+      <a href="#craft-lab"><span>Interactive craft</span><span>&darr;</span></a>
+      <a href="#guarantees"><span>How builds ship</span><span>&darr;</span></a>
+      <a href="./automation/"><span>Automations Lab</span><span>Open</span></a>
+      <a href="https://mayanksahu.dev/" target="_blank" rel="noopener"><span>mayanksahu.dev</span><span>Open</span></a>
     </nav>
   </header>
 
@@ -898,20 +900,19 @@
           <h1>
             <span class="line-mask"><span class="line-inner">Websites &amp; AI</span></span>
             <span class="line-mask"><span class="line-inner">products with <em>zero</em></span></span>
-            <span class="line-mask"><span class="line-inner">template smell.</span></span>
+            <span class="line-mask"><span class="line-inner">template smell</span></span>
           </h1>
         </div>
         <div class="hero-aside">
           <p class="hero-sub">
-            I design and ship custom storefronts, brand sites, and AI product interfaces directly from concept to clean code—no agency middlemen.
+            I design and ship storefronts, brand sites, and AI product interfaces from concept to clean source code—directly with one engineer.
           </p>
           <div class="hero-ctas">
-            <a href="#work" class="btn btn--accent">Inspect shipped builds &darr;</a>
-            <a href="./automation/" class="btn btn--line">Automations Lab &nearr;</a>
+            <a href="#work" class="btn btn--accent">Inspect shipped builds</a>
           </div>
           <div class="hero-meta">
-            <div>STUDIO BASE<strong>India · Global Async</strong></div>
-            <div>CODE OWNERSHIP<strong>100% Client Git Repo</strong></div>
+            <div>Based in<strong>India, working global async</strong></div>
+            <div>Ownership<strong>Full Git repo transfer</strong></div>
           </div>
         </div>
       </div>
@@ -921,51 +922,51 @@
       <div class="wrap">
         <div class="sec-head">
           <div>
-            <span class="sec-num">01 / SELECTED SHIPPED BUILDS</span>
+            <span class="sec-num">Selected builds</span>
             <h2 class="sec-title">Live sites in <em>motion</em></h2>
           </div>
-          <span class="sec-note">TAP OR HOVER ANY BUILD TO LAUNCH</span>
+          <span class="sec-note">Select a project to inspect</span>
         </div>
 
         <div class="work-rows" id="workRows">
           <a href="./soundplus/" target="_blank" rel="noopener" class="work-row" data-idx="0">
-            <div class="w-mob-frame"><img src="./assets/preview-soundplus.png" alt="SoundPlus Audio storefront preview" class="w-mob-px" /></div>
+            <div class="w-mob-frame"><img src="./assets/preview-soundplus.png" alt="SoundPlus Audio storefront" class="w-mob-px" /></div>
             <span class="w-idx">01</span>
             <h3 class="w-title">SoundPlus Audio</h3>
-            <p class="w-desc">Audio hardware launch site featuring interactive 5-band equalizer and live web player route.</p>
-            <span class="w-meta"><span>PRODUCT LAUNCH</span><span class="w-arrow">&nearr;</span></span>
+            <p class="w-desc">Audio hardware launch site with an interactive 5-band equalizer and live web player.</p>
+            <span class="w-meta"><span>Product launch</span><span class="w-arrow">Open</span></span>
           </a>
 
           <a href="./interior/" target="_blank" rel="noopener" class="work-row" data-idx="1">
-            <div class="w-mob-frame"><img src="./assets/preview-interior.png" alt="Kestrel and Stone architecture studio preview" class="w-mob-px" /></div>
+            <div class="w-mob-frame"><img src="./assets/preview-interior.png" alt="Kestrel and Stone architecture studio" class="w-mob-px" /></div>
             <span class="w-idx">02</span>
             <h3 class="w-title">Kestrel &amp; Stone</h3>
-            <p class="w-desc">London residential practice with Ken Burns opening, material splits, and renovation curtain slider.</p>
-            <span class="w-meta"><span>ARCHITECTURE</span><span class="w-arrow">&nearr;</span></span>
+            <p class="w-desc">London residential practice with material storytelling and a renovation split slider.</p>
+            <span class="w-meta"><span>Architecture</span><span class="w-arrow">Open</span></span>
           </a>
 
           <a href="./ai-studio/" target="_blank" rel="noopener" class="work-row" data-idx="2">
-            <div class="w-mob-frame"><img src="./assets/preview-ai.png" alt="Relay Foundry AI pipeline platform preview" class="w-mob-px" /></div>
+            <div class="w-mob-frame"><img src="./assets/preview-ai.png" alt="Relay Foundry AI pipeline product" class="w-mob-px" /></div>
             <span class="w-idx">03</span>
             <h3 class="w-title">Relay Foundry</h3>
-            <p class="w-desc">AI pipeline orchestration product site with pinned scroll storyboard and interactive trace replay.</p>
-            <span class="w-meta"><span>AI INTERFACE</span><span class="w-arrow">&nearr;</span></span>
+            <p class="w-desc">AI pipeline orchestration site with interactive workflow trace replay.</p>
+            <span class="w-meta"><span>AI product</span><span class="w-arrow">Open</span></span>
           </a>
 
           <a href="./automation/" target="_blank" rel="noopener" class="work-row" data-idx="3">
             <div class="w-mob-frame">
               <div class="w-mob-auto">
-                <span style="color:#d1ff48;">// AUTOMATIONS LAB</span>
-                <span>01 · WhatsApp Lead Qualifier &rarr; CRM</span>
-                <span>02 · Invoice &amp; GST Parser &rarr; CSV</span>
-                <span>03 · Grounded SOP Support Copilot</span>
-                <span>04 · Buyer-Intent Lead Scorer</span>
+                <span style="color:#d1ff48;">Automations Lab</span>
+                <span>WhatsApp Lead Qualifier to CRM</span>
+                <span>Invoice and GST Parser to CSV</span>
+                <span>Grounded SOP Support Copilot</span>
+                <span>Buyer-Intent Lead Scorer</span>
               </div>
             </div>
             <span class="w-idx">04</span>
             <h3 class="w-title">Automations Lab</h3>
-            <p class="w-desc">Separate engineering workbench for self-hosted n8n webhooks, GST parsers, and RAG workflows.</p>
-            <span class="w-meta"><span>PIPELINE TRACK</span><span class="w-arrow">&nearr;</span></span>
+            <p class="w-desc">Separate engineering workbench for self-hosted webhooks, GST parsers, and RAG workflows.</p>
+            <span class="w-meta"><span>Pipeline track</span><span class="w-arrow">Open</span></span>
           </a>
         </div>
       </div>
@@ -975,10 +976,10 @@
       <div class="wrap">
         <div class="sec-head">
           <div>
-            <span class="sec-num">02 / INTERACTIVE CRAFT IN THE BROWSER</span>
+            <span class="sec-num">Interactive craft</span>
             <h2 class="sec-title">Touch real <em>interactions</em> live</h2>
           </div>
-          <span class="sec-note">EVERY COMPONENT RESPONDS TO CLICK &amp; DRAG</span>
+          <span class="sec-note">Respond directly to click and drag</span>
         </div>
 
         <div class="craft-grid">
@@ -1012,9 +1013,9 @@
             <div class="craft-body">
               <div>
                 <h3>SoundPlus 5-Band Audio EQ</h3>
-                <p>Switch presets live or launch the full audio player &amp; product storefront.</p>
+                <p>Switch sound presets right here or open the full web player and product site.</p>
               </div>
-              <a href="./soundplus/" target="_blank" rel="noopener" class="btn btn--accent">Open SoundPlus &nearr;</a>
+              <a href="./soundplus/" target="_blank" rel="noopener" class="btn btn--accent">Open SoundPlus</a>
             </div>
           </article>
 
@@ -1024,16 +1025,16 @@
                 <img src="./interior/assets/renovation-before.jpg" alt="Victorian terrace interior before restoration" />
                 <img src="./interior/assets/renovation-after.jpg" alt="Kestrel and Stone finished timber and stone interior" class="curtain-after" />
                 <div class="curtain-bar" aria-hidden="true"></div>
-                <div class="curtain-knob" aria-hidden="true">DRAG &harr;</div>
+                <div class="curtain-knob" aria-hidden="true">Drag</div>
                 <input type="range" min="10" max="90" value="52" class="curtain-range" id="curtainRange" aria-label="Drag renovation before and after split" />
               </div>
             </div>
             <div class="craft-body">
               <div>
                 <h3>Kestrel &amp; Stone Renovation Split</h3>
-                <p>Drag across the image on touch or desktop, or explore the London commission site.</p>
+                <p>Drag across the room to compare before and after restoration work.</p>
               </div>
-              <a href="./interior/" target="_blank" rel="noopener" class="btn btn--line">Open Kestrel &amp; Stone &nearr;</a>
+              <a href="./interior/" target="_blank" rel="noopener" class="btn btn--line">Open Kestrel &amp; Stone</a>
             </div>
           </article>
         </div>
@@ -1042,16 +1043,16 @@
           <a href="./ai-studio/" target="_blank" rel="noopener" class="craft-strip">
             <div>
               <strong>Relay Foundry</strong>
-              <span>Pinned AI pipeline walkthrough &amp; interactive incident replay console</span>
+              <span>AI workflow orchestration product with live incident replay</span>
             </div>
-            <span class="w-arrow" style="flex-shrink:0;">&nearr;</span>
+            <span class="w-arrow" style="width:auto;padding:0 12px;font-family:var(--font-mono);font-size:0.74rem;flex-shrink:0;">Open</span>
           </a>
           <a href="./bakery/" target="_blank" rel="noopener" class="craft-strip">
             <div>
               <strong>Fournil Bakehouse</strong>
-              <span>Warm stone hospitality commission built with bespoke editorial tokens</span>
+              <span>Morning sourdough bakehouse site with menu and local pre-orders</span>
             </div>
-            <span class="w-arrow" style="flex-shrink:0;">&nearr;</span>
+            <span class="w-arrow" style="width:auto;padding:0 12px;font-family:var(--font-mono);font-size:0.74rem;flex-shrink:0;">Open</span>
           </a>
         </div>
       </div>
@@ -1084,26 +1085,26 @@
       <div class="wrap">
         <div class="sec-head">
           <div>
-            <span class="sec-num">03 / HOW BUILDS SHIP</span>
-            <h2 class="sec-title">Engineered like <em>real software</em></h2>
+            <span class="sec-num">How builds ship</span>
+            <h2 class="sec-title">Engineered like <em>software</em></h2>
           </div>
         </div>
 
         <div class="proof-grid">
           <article class="proof-cell spot-card">
-            <span class="proof-num">01 · DIRECT LOOP</span>
-            <h3>One senior engineer, concept to launch</h3>
-            <p>Art direction, typography, GSAP motion choreography, and production deployment handled without junior handoffs.</p>
+            <span class="proof-num">Direct loop</span>
+            <h3>One engineer from sketch to launch</h3>
+            <p>Art direction, typography, motion choreography, and production deployment without junior handoffs.</p>
           </article>
           <article class="proof-cell spot-card">
-            <span class="proof-num">02 · STAGING FIRST</span>
-            <h3>Live staging URL tested on your phone</h3>
-            <p>Every interactive state, responsive breakpoint, and form route runs on a live staging link before final cutover.</p>
+            <span class="proof-num">Staging first</span>
+            <h3>Live preview on your phone</h3>
+            <p>Every interactive state, responsive breakpoint, and form route runs on a staging URL before cutover.</p>
           </article>
           <article class="proof-cell spot-card">
-            <span class="proof-num">03 · FULL OWNERSHIP</span>
-            <h3>Zero lock-in, clean Git repository</h3>
-            <p>You keep the clean repository, domain setup, and self-hosted code—plus optional handoff into custom AI pipelines.</p>
+            <span class="proof-num">Full ownership</span>
+            <h3>Zero lock-in and clean source code</h3>
+            <p>You keep the Git repository, domain setup, and self-hosted files—plus optional AI pipeline integrations.</p>
           </article>
         </div>
       </div>
@@ -1111,19 +1112,19 @@
 
     <section class="bridge-band wrap">
       <div>
-        <span class="sec-num">04 / SEPARATE ENGINEERING TRACKS</span>
+        <span class="sec-num">Other work</span>
         <h2 class="sec-title" style="max-width:16ch;">Need backend AI pipelines or systems engineering?</h2>
       </div>
       <div style="display:grid;gap:14px;">
         <a href="./automation/" target="_blank" rel="noopener" class="bridge-card">
-          <span class="mono" style="font-size:0.7rem;color:var(--accent);">AUTOMATIONS LAB &nearr;</span>
+          <span class="mono" style="font-size:0.74rem;color:var(--accent);">Automations Lab</span>
           <strong>Self-hosted webhooks, GST OCR &amp; RAG</strong>
           <p>Separate engineering workbench for deterministic workflows and n8n pipelines.</p>
         </a>
         <a href="https://mayanksahu.dev/" target="_blank" rel="noopener" class="bridge-card">
-          <span class="mono" style="font-size:0.7rem;color:var(--accent);">MAYANKSAHU.DEV &nearr;</span>
+          <span class="mono" style="font-size:0.74rem;color:var(--accent);">mayanksahu.dev</span>
           <strong>AI Systems &amp; Research Portfolio</strong>
-          <p>Low-level systems work: Fleetorch, Mnemium, Syntra, and technical manuscripts.</p>
+          <p>Systems architecture work: Fleetorch, Mnemium, Syntra, and technical papers.</p>
         </a>
       </div>
     </section>
@@ -1131,10 +1132,10 @@
 
   <footer>
     <div class="wrap foot-in">
-      <span>Mayank Sahu Studio · studio.mayanksahu.dev</span>
+      <span>Mayank Sahu Studio</span>
       <div class="foot-links">
         <a href="https://wa.me/919302493307" target="_blank" rel="noopener">WhatsApp</a>
-        <a href="mailto:108mayanksahu@gmail.com">108mayanksahu@gmail.com</a>
+        <a href="mailto:me@mayanksahu.dev">me@mayanksahu.dev</a>
         <a href="https://github.com/msnotfound" target="_blank" rel="noopener">GitHub</a>
         <a href="https://mayanksahu.dev/" target="_blank" rel="noopener">mayanksahu.dev</a>
       </div>
@@ -1168,24 +1169,24 @@
         <button type="button" id="closeEstBtn" class="mono" style="font-size:0.72rem;color:var(--muted);">Close [Esc]</button>
       </div>
       <div>
-        <span class="est-lbl">1. SELECT TRACK</span>
+        <span class="est-lbl">Select track</span>
         <div class="est-pills">
           <button type="button" class="est-pill" data-track="Non-AI Web / Studio Build" aria-pressed="true">Non-AI Web</button>
           <button type="button" class="est-pill" data-track="AI Product / Automation Build" aria-pressed="false">AI / Hybrid</button>
         </div>
       </div>
       <div>
-        <span class="est-lbl">2. DELIVERABLES</span>
+        <span class="est-lbl">Deliverables</span>
         <div class="est-pills">
-          <button type="button" class="est-pill" data-cap="Brand / Launch Site" aria-pressed="true">+ Launch Site</button>
-          <button type="button" class="est-pill" data-cap="Interactive Demo UI" aria-pressed="false">+ Interactive UI</button>
-          <button type="button" class="est-pill" data-cap="GSAP Motion System" aria-pressed="false">+ Motion Craft</button>
-          <button type="button" class="est-pill" data-cap="AI Workflow Hookup" aria-pressed="false">+ AI Pipeline</button>
+          <button type="button" class="est-pill" data-cap="Brand / Launch Site" aria-pressed="true">Launch site</button>
+          <button type="button" class="est-pill" data-cap="Interactive Demo UI" aria-pressed="false">Interactive UI</button>
+          <button type="button" class="est-pill" data-cap="GSAP Motion System" aria-pressed="false">Motion craft</button>
+          <button type="button" class="est-pill" data-cap="AI Workflow Hookup" aria-pressed="false">AI pipeline</button>
         </div>
       </div>
       <div>
-        <label class="est-lbl" for="estNotes">3. BRIEF NOTES</label>
-        <input id="estNotes" class="est-input" placeholder="What are we building?" />
+        <label class="est-lbl" for="estNotes">Brief notes</label>
+        <input id="estNotes" class="est-input" placeholder="Tell me what we’re building..." />
       </div>
       <div style="display:grid;gap:8px;">
         <a id="estWa" href="#" target="_blank" rel="noopener" class="btn btn--accent" style="width:100%;">Request quote on WhatsApp</a>
@@ -1211,12 +1212,14 @@
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     const isMobileViewport = () => window.innerWidth <= 960;
 
-    // Theme Toggle
+    // Theme Toggle (suppress transitions cleanly during swap)
     const root = document.documentElement;
     const themeBtn = document.getElementById("themeBtn");
     themeBtn.addEventListener("click", () => {
+      root.classList.add("theme-switching");
       const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
       root.setAttribute("data-theme", next);
+      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
       if (window.gsap && !reduced) gsap.fromTo(themeBtn, { rotate: -30 }, { rotate: 0, duration: 0.45, ease: "back.out(2)" });
     });
 
@@ -1459,7 +1462,7 @@
       const notes = document.getElementById("estNotes").value.trim();
       const text = `Hi Mayank, I'd like a studio quote:\nTrack: ${estTrack}\nScope: ${caps.join(", ") || "Custom Studio Build"}${notes ? `\nNotes: ${notes}` : ""}`;
       document.getElementById("estWa").href = `https://wa.me/919302493307?text=${encodeURIComponent(text)}`;
-      document.getElementById("estMail").href = `mailto:108mayanksahu@gmail.com?subject=${encodeURIComponent(`Studio Brief: ${estTrack}`)}&body=${encodeURIComponent(text)}`;
+      document.getElementById("estMail").href = `mailto:me@mayanksahu.dev?subject=${encodeURIComponent(`Studio Brief: ${estTrack}`)}&body=${encodeURIComponent(text)}`;
       document.getElementById("estCopy").dataset.brief = text;
     }
     function setEst(open) {

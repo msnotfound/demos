@@ -69,6 +69,7 @@
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    .theme-switching *, .theme-switching *::before, .theme-switching *::after { transition: none !important; }
     html, body {
       background: var(--bg); color: var(--fg); font-family: var(--font-body);
       -webkit-font-smoothing: antialiased; line-height: 1.55; overflow-x: clip;
@@ -76,7 +77,7 @@
     }
     a { color: inherit; text-decoration: none; }
     button, input, textarea { font: inherit; color: inherit; }
-    button { background: none; border: 0; cursor: pointer; }
+    button { background: none; border: 0; cursor: pointer; touch-action: manipulation; }
     a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
     .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
     section[id] { scroll-margin-top: 84px; }
@@ -194,7 +195,7 @@
     /* Sections */
     .sec { padding: 72px 0; }
     .sec-badge {
-      display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 6px;
       background: var(--accent-soft); color: var(--accent-text); font-family: var(--font-mono); font-size: 0.72rem; margin-bottom: 14px;
     }
     .sec-icon {
@@ -289,8 +290,8 @@
     .app-body { padding: 18px 20px; }
     .wb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .lbl { font-family: var(--font-mono); font-size: 0.72rem; color: var(--fg-subtle); display: block; margin-bottom: 4px; }
-    .inp, .txt { width: 100%; border-radius: 7px; border: 1px solid var(--border-strong); background: var(--bg-sunken); padding: 9px 11px; font-size: 0.86rem; }
-    .txt { min-height: 112px; resize: vertical; font-family: var(--font-mono); font-size: 0.78rem; }
+    .inp, .txt { width: 100%; border-radius: 7px; border: 1px solid var(--border-strong); background: var(--bg-sunken); padding: 9px 11px; font-size: 16px; }
+    .txt { min-height: 112px; resize: vertical; font-family: var(--font-mono); font-size: 16px; }
     .out-pre { background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: var(--font-mono); font-size: 0.75rem; white-space: pre-wrap; word-break: break-word; min-height: 165px; max-height: 245px; overflow: auto; }
     .crm-tbl { width: 100%; border-collapse: collapse; font-size: 0.78rem; margin-top: 10px; }
     .crm-tbl th, .crm-tbl td { text-align: left; padding: 6px; border-bottom: 1px solid var(--border); }
@@ -356,14 +357,14 @@
       transform-origin: bottom right;
       opacity: 0; transform: translateY(12px) scale(0.96); visibility: hidden; pointer-events: none;
       transition: opacity 0.25s var(--ease), transform 0.28s var(--ease), visibility 0s linear 0.28s;
-      max-height: calc(100vh - 96px); overflow-y: auto;
+      max-height: calc(100vh - 96px); overflow-y: auto; overscroll-behavior: contain;
     }
     .est-float.is-open .est-panel {
       opacity: 1; transform: translateY(0) scale(1); visibility: visible; pointer-events: auto;
       transition: opacity 0.25s var(--ease), transform 0.28s var(--ease), visibility 0s linear 0s;
     }
     .est-launcher {
-      display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 15px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 15px; border-radius: 6px;
       background: color-mix(in srgb, var(--bg-raised) 94%, transparent);
       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border-strong); color: var(--fg);
@@ -372,8 +373,7 @@
       transition: transform 0.22s var(--ease), border-color 0.2s ease, box-shadow 0.22s ease;
     }
     .est-launcher:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 14px 36px rgba(37, 99, 235, 0.25); }
-    .est-launcher-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lime); flex-shrink: 0; position: relative; }
-    .est-launcher-dot::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 1px solid var(--lime); opacity: 0.55; animation: pingPulse 2.4s cubic-bezier(0, 0, 0.2, 1) infinite; }
+    .est-launcher-dot { width: 7px; height: 7px; border-radius: 2px; background: var(--lime); flex-shrink: 0; position: relative; }
     .est-launcher-chev { transition: transform 0.25s var(--ease); color: var(--fg-muted); }
     .est-float.is-open .est-launcher-chev { transform: rotate(180deg); }
     .est-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
@@ -799,7 +799,7 @@ Production webhooks include HMAC signature checks and idempotency keys. Critical
                 <li><a href="../">Studio Folio</a></li>
                 <li><a href="https://mayanksahu.dev/" target="_blank" rel="noopener">Systems Profile</a></li>
                 <li><a href="https://github.com/msnotfound" target="_blank" rel="noopener">GitHub</a></li>
-                <li><a href="mailto:108mayanksahu@gmail.com">Email</a></li>
+                <li><a href="mailto:me@mayanksahu.dev">me@mayanksahu.dev</a></li>
               </ul>
             </div>
           </div>
@@ -872,8 +872,10 @@ Production webhooks include HMAC signature checks and idempotency keys. Critical
     const themeBtn = document.getElementById("themeBtn");
     themeBtn.addEventListener("click", () => {
       const h = document.documentElement;
+      h.classList.add("theme-switching");
       const next = h.dataset.theme === "dark" ? "light" : "dark";
       h.dataset.theme = next;
+      requestAnimationFrame(() => requestAnimationFrame(() => h.classList.remove("theme-switching")));
       themeBtn.setAttribute("aria-pressed", String(next === "dark"));
       if (HAS_GSAP) {
         gsap.fromTo(themeBtn.querySelectorAll(".theme-ico"), { rotate: -35, scale: 0.78 }, { rotate: 0, scale: 1, duration: 0.42, ease: "back.out(1.7)", clearProps: "transform" });
@@ -1272,7 +1274,7 @@ Production webhooks include HMAC signature checks and idempotency keys. Critical
       const notes = document.getElementById("estNotes").value.trim();
       const brief = `Hi Mayank, I'd like a quote:\nTrack: ${estTrack}\nIntegrations: ${ints.join(", ") || "Core pipeline"}${notes ? `\nNotes: ${notes}` : ""}`;
       document.getElementById("estWa").href = `https://wa.me/919302493307?text=${encodeURIComponent(brief)}`;
-      document.getElementById("estMail").href = `mailto:108mayanksahu@gmail.com?subject=${encodeURIComponent(`Automation Quote: ${estTrack}`)}&body=${encodeURIComponent(brief)}`;
+      document.getElementById("estMail").href = `mailto:me@mayanksahu.dev?subject=${encodeURIComponent(`Automation Quote: ${estTrack}`)}&body=${encodeURIComponent(brief)}`;
       document.getElementById("estCopy").dataset.brief = brief;
     }
 
@@ -1300,6 +1302,7 @@ Production webhooks include HMAC signature checks and idempotency keys. Critical
       try { await navigator.clipboard.writeText(e.currentTarget.dataset.brief || ""); document.getElementById("estCopyNote").textContent = "Brief copied."; }
       catch { document.getElementById("estCopyNote").textContent = "Use WhatsApp or Email above."; }
     });
+    updateEstBrief();
   </script>
 </body>
 </html>
