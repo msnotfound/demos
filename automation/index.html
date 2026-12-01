@@ -1,0 +1,1305 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Automations Lab by Mayank Sahu — Self-hosted AI &amp; deterministic webhook pipelines. Replay real runs, inspect inline schema diffs, and test 4 live backends." />
+  <title>Automations Lab — Mayank Sahu</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d1016'/%3E%3Crect x='9' y='9' width='14' height='14' rx='3' fill='%23d1ff48'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f9fafb;
+      --bg-sidebar: #f1f3f6;
+      --bg-raised: #ffffff;
+      --bg-sunken: #eef1f5;
+      --bg-hover: rgba(17, 22, 29, 0.05);
+      --border: rgba(17, 22, 29, 0.1);
+      --border-strong: rgba(17, 22, 29, 0.2);
+      --fg: #11151b;
+      --fg-muted: #4b5058;
+      --fg-subtle: #646a73;
+      --accent: #0a6ddd;
+      --accent-hover: #005ec5;
+      --accent-fg: #fcfcfc;
+      --accent-text: #005ec6;
+      --accent-soft: rgba(10, 109, 221, 0.1);
+      --lime: #15803d;
+      --ok-text: #146d34;
+      --warn-text: #8e5300;
+      --warn-soft: rgba(247, 184, 61, 0.2);
+      --diff-add: rgba(76, 184, 106, 0.16);
+      --diff-del: rgba(241, 78, 70, 0.12);
+      --elev-btn: 0 0 0 1px var(--border-strong), 0 1px 2px rgba(16, 23, 31, 0.06);
+      --elev-card: 0 0 0 1px var(--border), 0 2px 8px rgba(16, 23, 31, 0.05);
+      --font-heading: "Instrument Sans", -apple-system, sans-serif;
+      --font-body: "Manrope", -apple-system, sans-serif;
+      --font-serif: "Newsreader", Georgia, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, monospace;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0d1016;
+      --bg-sidebar: #080a0e;
+      --bg-raised: #141923;
+      --bg-sunken: #090c11;
+      --bg-hover: rgba(237, 236, 230, 0.05);
+      --border: rgba(237, 236, 230, 0.09);
+      --border-strong: rgba(237, 236, 230, 0.18);
+      --fg: #edece6;
+      --fg-muted: #adb1ba;
+      --fg-subtle: #838894;
+      --accent: #2563eb;
+      --accent-hover: #3b82f6;
+      --accent-fg: #fcfcfc;
+      --accent-text: #7cb3ff;
+      --accent-soft: rgba(37, 99, 235, 0.18);
+      --lime: #d1ff48;
+      --ok-text: #6ee7b7;
+      --warn-text: #fcd34d;
+      --warn-soft: rgba(245, 174, 57, 0.14);
+      --diff-add: rgba(84, 182, 110, 0.15);
+      --diff-del: rgba(232, 88, 84, 0.14);
+      --elev-btn: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.3);
+      --elev-card: 0 0 0 1px rgba(237, 236, 230, 0.09), 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg); color: var(--fg); font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased; line-height: 1.55; overflow-x: clip;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { background: none; border: 0; cursor: pointer; }
+    a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    section[id] { scroll-margin-top: 84px; }
+
+    .scroll-line {
+      position: fixed; top: 0; left: 0; right: 0; height: 2px;
+      background: var(--lime); transform-origin: left; transform: scaleX(0);
+      z-index: 100; pointer-events: none;
+    }
+
+    /* Architectural Blueprint Frame */
+    .rail-wrap { width: min(1248px, 100% - 24px); margin-inline: auto; border-inline: 1px dashed var(--border); position: relative; }
+    .inner { padding-inline: clamp(18px, 3vw, 40px); }
+    .rule { width: 100%; height: 1px; background: var(--border); position: relative; }
+    .rule::before, .rule::after { content: "+"; position: absolute; top: -10px; font-family: var(--font-mono); font-size: 12px; color: var(--fg-subtle); opacity: 0.5; }
+    .rule::before { left: -4px; }
+    .rule::after { right: -4px; }
+
+    /* Top Nav */
+    .hdr {
+      position: sticky; top: 0; z-index: 80; height: 64px;
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      transition: background 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .hdr.is-scrolled {
+      background: color-mix(in srgb, var(--bg) 94%, transparent);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+    }
+    .hdr-in { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .hdr-left { display: flex; align-items: center; gap: 24px; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-family: var(--font-heading); font-weight: 600; font-size: 0.98rem; letter-spacing: -0.015em; }
+    .nav { display: flex; align-items: center; gap: 20px; font-size: 0.86rem; color: var(--fg-muted); }
+    .nav a { position: relative; transition: color 0.16s ease; }
+    .nav a:hover { color: var(--fg); }
+    .hdr-right { display: flex; align-items: center; gap: 8px; }
+
+    .btn {
+      min-height: 36px; padding: 0 14px; border-radius: 8px;
+      font-size: 0.84rem; font-weight: 500;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      transition: background 0.16s ease, transform 0.22s var(--ease), box-shadow 0.2s ease; white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn--accent { background: var(--accent); color: var(--accent-fg); }
+    .btn--accent:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn--raised { background: var(--bg-raised); box-shadow: var(--elev-btn); color: var(--fg); }
+    .btn--raised:hover { background: var(--bg-hover); transform: translateY(-1px); }
+    .btn--wa { background: #15803d; color: #fff; }
+    .btn--wa:hover { background: #166534; transform: translateY(-1px); }
+    .btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 8px; flex-shrink: 0; }
+    .theme-ico { width: 16px; height: 16px; transition: transform 0.45s var(--ease); }
+    .btn-icon:hover .theme-ico { transform: rotate(18deg) scale(1.08); }
+    .ico-sun { display: none; }
+    .ico-moon { display: block; }
+    [data-theme="dark"] .ico-sun { display: block; }
+    [data-theme="dark"] .ico-moon { display: none; }
+
+    /* Hero */
+    .hero { padding: 48px 0 42px; }
+    .hero h1 {
+      font-family: var(--font-heading); font-weight: 600;
+      font-size: clamp(2.4rem, 5.2vw, 4.55rem); line-height: 1.03; letter-spacing: -0.025em;
+      max-width: 17ch; margin-bottom: 18px; text-wrap: balance;
+    }
+    .line-mask { display: block; overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+    .line-inner { display: inline-block; will-change: transform; }
+    .hero h1 em { font-family: var(--font-serif); font-style: italic; font-weight: 400; color: var(--accent-text); }
+    .hero-row { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: end; margin-bottom: 26px; }
+    .hero-sub { font-size: 1.05rem; color: var(--fg-muted); max-width: 52ch; }
+    .hero-ctas { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    /* Interactive Hero Terminal */
+    .term-stage { perspective: 1200px; }
+    .term-poster {
+      position: relative; background: #07090d; color: #edece6; border-radius: 12px; border: 1px solid var(--border-strong);
+      overflow: hidden; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+      transform-style: preserve-3d; will-change: transform;
+    }
+    .term-canvas {
+      position: relative; padding: clamp(20px, 3vw, 34px); min-height: 225px;
+      display: flex; flex-direction: column; justify-content: center; gap: 10px;
+      font-family: var(--font-mono); font-size: clamp(0.84rem, 1.35vw, 1.06rem);
+      background:
+        radial-gradient(420px circle at var(--mx, 78%) var(--my, 24%), rgba(37, 99, 235, 0.2), transparent 62%),
+        radial-gradient(circle at 80% 20%, rgba(37, 99, 235, 0.12), transparent 55%), #07090d;
+      transition: background 0.12s linear;
+    }
+    .term-cursor {
+      display: inline-block; width: 8px; height: 1.05em; vertical-align: -2px;
+      background: var(--lime); margin-left: 6px; animation: caretBlink 1.05s steps(2, start) infinite;
+    }
+    @keyframes caretBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    .term-controls {
+      height: 42px; padding: 0 14px; background: rgba(255, 255, 255, 0.03); border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex; align-items: center; justify-content: space-between; font-family: var(--font-mono); font-size: 0.74rem; color: #838894;
+    }
+    #heroCheckBtn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 5px;
+      transition: background 0.16s ease, transform 0.16s ease;
+    }
+    #heroCheckBtn:hover { background: rgba(209, 255, 72, 0.1); transform: translateY(-1px); }
+
+    /* 4-Col Ecosystem Bar */
+    .facts-4 {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-top: 20px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-raised); overflow: hidden;
+    }
+    .fact-cell { padding: 14px 16px; border-right: 1px solid var(--border); display: grid; gap: 3px; }
+    .fact-cell:last-child { border-right: 0; }
+    .fact-cell strong { font-size: 0.86rem; font-weight: 600; }
+    .fact-cell span { font-size: 0.78rem; color: var(--fg-muted); }
+
+    /* Sections */
+    .sec { padding: 72px 0; }
+    .sec-badge {
+      display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent-text); font-family: var(--font-mono); font-size: 0.72rem; margin-bottom: 14px;
+    }
+    .sec-icon {
+      width: 28px; height: 28px; border-radius: 7px; background: var(--accent-soft); color: var(--accent-text);
+      border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+      display: grid; place-items: center; margin-bottom: 12px; font-family: var(--font-mono); font-size: 0.76rem;
+    }
+    .sec h2 {
+      font-family: var(--font-heading); font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+      font-weight: 600; line-height: 1.08; letter-spacing: -0.02em; margin-bottom: 12px; text-wrap: balance;
+    }
+    .sec-desc { color: var(--fg-muted); max-width: 56ch; margin-bottom: 28px; font-size: 0.96rem; }
+
+    /* Replay Section */
+    .task-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .task-card {
+      text-align: left; padding: 14px 16px; border-radius: 10px; background: var(--bg-raised); box-shadow: var(--elev-card);
+      display: grid; gap: 4px; transition: box-shadow 0.2s ease, background 0.2s ease, transform 0.28s var(--ease);
+    }
+    .task-card:hover { transform: translateY(-2px); }
+    .task-card[aria-pressed="true"] { box-shadow: 0 0 0 1.5px var(--accent), 0 8px 24px rgba(37, 99, 235, 0.2); background: color-mix(in srgb, var(--accent-soft) 45%, var(--bg-raised)); }
+    .task-card strong { font-size: 0.88rem; font-weight: 600; }
+    .task-card span { font-family: var(--font-mono); font-size: 0.74rem; color: var(--fg-subtle); }
+
+    .custom-bar { display: flex; gap: 8px; padding: 6px; border-radius: 10px; background: var(--bg-raised); box-shadow: var(--elev-card); margin-bottom: 18px; }
+    .custom-bar input { flex: 1; background: transparent; border: 0; padding: 8px 10px; font-size: 0.88rem; }
+    .custom-bar input:focus { outline: none; }
+
+    .replay-win { border-radius: 12px; background: var(--bg-sunken); border: 1px solid var(--border-strong); min-height: 300px; display: flex; flex-direction: column; overflow: hidden; }
+    .replay-top { height: 38px; padding: 0 14px; background: var(--bg-sidebar); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-family: var(--font-mono); font-size: 0.74rem; color: var(--fg-subtle); }
+    .replay-stage { padding: 22px; flex: 1; display: grid; gap: 10px; align-content: center; }
+    .replay-empty { text-align: center; display: grid; gap: 12px; place-items: center; padding: 32px 16px; }
+    .r-step { padding: 12px 14px; border-radius: 8px; background: var(--bg-raised); border: 1px solid var(--border); display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }
+    .r-tag { font-family: var(--font-mono); font-size: 0.7rem; padding: 2px 8px; border-radius: 5px; background: var(--diff-add); color: var(--ok-text); }
+    .r-tag.is-warn { background: var(--warn-soft); color: var(--warn-text); }
+
+    /* Bento 2 + 3 + 1 */
+    .bento-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .bento-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .bento-card {
+      position: relative; background: var(--bg-raised); box-shadow: var(--elev-card); border-radius: 12px;
+      padding: 20px; display: flex; flex-direction: column; gap: 14px; overflow: hidden;
+      transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
+    }
+    .bento-card::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.25s ease;
+      background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), rgba(37, 99, 235, 0.09), transparent 65%);
+    }
+    .bento-card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--border-strong), 0 14px 36px rgba(0, 0, 0, 0.24); }
+    .bento-card:hover::before { opacity: 1; }
+    .bento-card h3 { font-family: var(--font-heading); font-size: 1.04rem; font-weight: 600; }
+    .bento-card p { font-size: 0.85rem; color: var(--fg-muted); }
+    .bento-ui { background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: var(--font-mono); font-size: 0.75rem; display: grid; gap: 6px; margin-top: auto; }
+    .diff-line { padding: 3px 6px; border-radius: 4px; transition: background 0.2s ease, transform 0.25s var(--ease); }
+    .diff-line:hover { transform: translateX(3px); }
+    .diff-del { background: var(--diff-del); color: #fb817a; }
+    .diff-add { background: var(--diff-add); color: var(--ok-text); }
+    .t-bar { transform-box: fill-box; transform-origin: bottom center; cursor: pointer; transition: filter 0.18s ease, opacity 0.18s ease; }
+    .t-bar:hover { filter: brightness(1.25); opacity: 1 !important; }
+
+    /* Continuous Pipeline Signal Flow (Bento 6) */
+    .flow-strip {
+      position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      padding: 10px 14px; border-radius: 10px; background: var(--bg-sunken); border: 1px solid var(--border);
+    }
+    .flow-node {
+      font-family: var(--font-mono); font-size: 0.73rem; padding: 4px 9px; border-radius: 6px;
+      background: var(--bg-raised); border: 1px solid var(--border); color: var(--fg-muted);
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+    .flow-node.is-hot { border-color: var(--accent); color: var(--accent-text); }
+    .flow-wire { position: relative; width: 22px; height: 2px; background: var(--border-strong); overflow: hidden; border-radius: 2px; }
+    .flow-wire::after {
+      content: ""; position: absolute; inset: 0; width: 55%; background: var(--lime);
+      animation: wirePulse 2.2s var(--ease) infinite;
+    }
+    .flow-wire:nth-of-type(2)::after { animation-delay: 0.45s; }
+    .flow-wire:nth-of-type(3)::after { animation-delay: 0.9s; }
+    @keyframes wirePulse { 0% { transform: translateX(-110%); } 100% { transform: translateX(210%); } }
+
+    /* Interactive App Tour */
+    .tour-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tour-pill { min-height: 36px; padding: 0 12px; border-radius: 8px; background: var(--bg-raised); box-shadow: var(--elev-btn); font-size: 0.82rem; color: var(--fg-muted); transition: transform 0.2s var(--ease), background 0.18s ease, color 0.18s ease; }
+    .tour-pill:hover { transform: translateY(-1px); color: var(--fg); }
+    .tour-pill[aria-selected="true"] { background: var(--accent); color: var(--accent-fg); box-shadow: none; }
+    .app-frame { border-radius: 12px; background: var(--bg-raised); box-shadow: var(--elev-card); overflow: hidden; border: 1px solid var(--border-strong); }
+    .app-split { display: grid; grid-template-columns: 230px 1fr; min-height: 380px; }
+    .app-side { background: var(--bg-sidebar); border-right: 1px solid var(--border); padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+    .app-side-btn { text-align: left; padding: 8px 10px; border-radius: 7px; font-size: 0.82rem; color: var(--fg-muted); display: flex; justify-content: space-between; transition: background 0.15s ease, color 0.15s ease; }
+    .app-side-btn:hover { background: var(--bg-hover); color: var(--fg); }
+    .app-side-btn[aria-selected="true"] { background: var(--bg-raised); color: var(--fg); box-shadow: var(--elev-btn); font-weight: 500; }
+    .app-body { padding: 18px 20px; }
+    .wb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .lbl { font-family: var(--font-mono); font-size: 0.72rem; color: var(--fg-subtle); display: block; margin-bottom: 4px; }
+    .inp, .txt { width: 100%; border-radius: 7px; border: 1px solid var(--border-strong); background: var(--bg-sunken); padding: 9px 11px; font-size: 0.86rem; }
+    .txt { min-height: 112px; resize: vertical; font-family: var(--font-mono); font-size: 0.78rem; }
+    .out-pre { background: var(--bg-sunken); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: var(--font-mono); font-size: 0.75rem; white-space: pre-wrap; word-break: break-word; min-height: 165px; max-height: 245px; overflow: auto; }
+    .crm-tbl { width: 100%; border-collapse: collapse; font-size: 0.78rem; margin-top: 10px; }
+    .crm-tbl th, .crm-tbl td { text-align: left; padding: 6px; border-bottom: 1px solid var(--border); }
+
+    /* Architecture & Comparison */
+    .arch-split { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: center; }
+    .arch-stack { display: grid; gap: 0; position: relative; }
+    .arch-pipe {
+      height: 18px; width: 2px; background: var(--border-strong); margin-left: 26px; position: relative; overflow: hidden;
+    }
+    .arch-pipe::after {
+      content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 9px; background: var(--lime);
+      animation: pipeFlow 2s linear infinite;
+    }
+    .arch-pipe.is-delay::after { animation-delay: 0.9s; }
+    @keyframes pipeFlow { 0% { transform: translateY(-100%); } 100% { transform: translateY(220%); } }
+    .arch-node {
+      padding: 14px 16px; border-radius: 10px; background: var(--bg-raised); border: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+      transition: transform 0.25s var(--ease), border-color 0.2s ease, background 0.2s ease, box-shadow 0.25s ease;
+    }
+    .arch-node:hover { transform: translateX(4px); border-color: var(--border-strong); }
+    .arch-node.is-core { background: var(--accent-soft); border-color: var(--accent); box-shadow: 0 8px 26px rgba(37, 99, 235, 0.14); }
+
+    .cmp-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-raised); }
+    .cmp-tbl { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .cmp-tbl th, .cmp-tbl td { padding: 13px 16px; border-bottom: 1px solid var(--border); text-align: left; }
+    .cmp-tbl tr:last-child td { border-bottom: 0; }
+    .cmp-tbl .is-ours { background: color-mix(in srgb, var(--accent-soft) 50%, transparent); }
+    .cmp-tbl th.is-ours { color: var(--accent-text); }
+
+    /* FAQ */
+    .faq-grid { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 36px; align-items: start; }
+    .faq-sticky { position: sticky; top: 96px; }
+    .faq-list { border-top: 1px solid var(--border); }
+    .faq-item { border-bottom: 1px solid var(--border); padding: 14px 0; }
+    .faq-item summary { font-weight: 500; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .faq-item summary span { font-family: var(--font-mono); transition: transform 0.25s var(--ease); display: inline-block; }
+    .faq-item[open] summary span { transform: rotate(45deg); color: var(--accent-text); }
+    .faq-item p { margin-top: 8px; font-size: 0.88rem; color: var(--fg-muted); }
+
+    /* Closing & Watermark */
+    .closing { padding: 80px 0; text-align: center; }
+    .closing h2 { font-family: var(--font-heading); font-size: clamp(2rem, 4.4vw, 3.3rem); font-weight: 600; letter-spacing: -0.025em; max-width: 17ch; margin: 0 auto 14px; }
+    footer { padding: 48px 0 0; border-top: 1px solid var(--border); overflow: hidden; }
+    .foot-cols { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 28px; padding-bottom: 44px; font-size: 0.84rem; color: var(--fg-muted); }
+    .foot-cols h4 { font-size: 0.82rem; color: var(--fg); margin-bottom: 10px; }
+    .foot-cols ul { list-style: none; display: grid; gap: 7px; }
+    .watermark { font-family: var(--font-heading); font-weight: 700; font-size: clamp(4.2rem, 15vw, 13.5rem); line-height: 0.82; letter-spacing: -0.05em; text-align: center; user-select: none; color: color-mix(in srgb, var(--fg) 5%, transparent); margin-top: 10px; will-change: transform; }
+
+    /* Floating Scroll-Sticky Quote Estimator Widget (Collapsed until clicked) */
+    .est-float {
+      position: fixed; right: 20px; bottom: 20px; z-index: 95;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+      pointer-events: none;
+    }
+    .est-float > * { pointer-events: auto; }
+    .est-panel {
+      width: min(390px, calc(100vw - 24px)); border-radius: 14px;
+      border: 1px solid var(--border-strong); background: color-mix(in srgb, var(--bg-raised) 96%, transparent);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      color: var(--fg); padding: 18px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+      transform-origin: bottom right;
+      opacity: 0; transform: translateY(12px) scale(0.96); visibility: hidden; pointer-events: none;
+      transition: opacity 0.25s var(--ease), transform 0.28s var(--ease), visibility 0s linear 0.28s;
+      max-height: calc(100vh - 96px); overflow-y: auto;
+    }
+    .est-float.is-open .est-panel {
+      opacity: 1; transform: translateY(0) scale(1); visibility: visible; pointer-events: auto;
+      transition: opacity 0.25s var(--ease), transform 0.28s var(--ease), visibility 0s linear 0s;
+    }
+    .est-launcher {
+      display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 15px; border-radius: 999px;
+      background: color-mix(in srgb, var(--bg-raised) 94%, transparent);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-strong); color: var(--fg);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+      font-size: 0.84rem; font-weight: 500;
+      transition: transform 0.22s var(--ease), border-color 0.2s ease, box-shadow 0.22s ease;
+    }
+    .est-launcher:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 14px 36px rgba(37, 99, 235, 0.25); }
+    .est-launcher-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lime); flex-shrink: 0; position: relative; }
+    .est-launcher-dot::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 1px solid var(--lime); opacity: 0.55; animation: pingPulse 2.4s cubic-bezier(0, 0, 0.2, 1) infinite; }
+    .est-launcher-chev { transition: transform 0.25s var(--ease); color: var(--fg-muted); }
+    .est-float.is-open .est-launcher-chev { transform: rotate(180deg); }
+    .est-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .est-pill { min-height: 32px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--border-strong); background: var(--bg-sunken); font-size: 0.78rem; color: var(--fg-muted); transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease; }
+    .est-pill:hover { border-color: var(--accent); color: var(--fg); }
+    .est-pill[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); font-weight: 500; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+
+    @media (max-width: 960px) {
+      .hero-row, .facts-4, .task-3, .bento-2, .bento-3, .app-split, .wb-grid, .arch-split, .faq-grid, .foot-cols { grid-template-columns: 1fr; }
+      .fact-cell { border-right: 0; border-bottom: 1px solid var(--border); }
+      .fact-cell:last-child { border-bottom: 0; }
+      .app-side { border-right: 0; border-bottom: 1px solid var(--border); }
+      .faq-sticky { position: static; }
+      .nav { display: none; }
+      .est-float { right: 12px; bottom: 12px; }
+      .est-panel { width: calc(100vw - 24px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="scroll-line" id="scrollLine" aria-hidden="true"></div>
+
+  <header class="hdr">
+    <div class="rail-wrap inner hdr-in">
+      <div class="hdr-left">
+        <a href="#top" class="brand">Automations Lab</a>
+        <nav class="nav" aria-label="Primary">
+          <a href="../">Studio</a>
+          <a href="#replay">Replay</a>
+          <a href="#features">Features</a>
+          <a href="#tour">Workbench</a>
+          <a href="#how">Architecture</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+      </div>
+      <div class="hdr-right">
+        <button type="button" class="btn btn--raised btn-icon" id="themeBtn" aria-label="Toggle color theme" title="Toggle color theme">
+          <svg class="theme-ico ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+          <svg class="theme-ico ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+        <a href="#tour" class="btn btn--accent">Workbench</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="rail-wrap">
+      <section class="hero inner">
+        <h1>
+          <span class="line-mask"><span class="line-inner">Self-hosted AI &amp; webhook pipelines,</span></span>
+          <span class="line-mask"><span class="line-inner"><em>without the SaaS tax.</em></span></span>
+        </h1>
+        <div class="hero-row">
+          <p class="hero-sub">Every WhatsApp triage, GST invoice parse, grounded SOP answer, and CRM sync in one inspectable stack—deployed directly into your own VPC with full Git ownership.</p>
+          <div class="hero-ctas">
+            <a href="#tour" class="btn btn--accent">Try workbench live</a>
+            <a href="#replay" class="btn btn--raised">Watch a real run</a>
+          </div>
+        </div>
+
+        <div class="term-stage">
+          <div class="term-poster">
+            <div class="term-canvas" id="heroTerm">
+              <div style="color:#838894;">~/automations $ <b style="color:#edece6;">hookguard serve --verify --replay</b><span class="term-cursor" aria-hidden="true"></span></div>
+              <div style="color:#838894;">Automations Lab · Replayable Execution &amp; Schema Router</div>
+              <div style="color:#d1ff48;">&gt; Stop gluing brittle zaps. Ship deterministic pipelines.</div>
+              <div id="termLiveLines" style="display:grid;gap:4px;color:#adb1ba;">
+                <div>&nbsp; · Verified POST /webhook/lead (sha256 · 11ms)</div>
+                <div>&nbsp; · Parsed GSTIN + 18% ledger CSV (zero header drift)</div>
+              </div>
+            </div>
+            <div class="term-controls">
+              <button type="button" id="heroCheckBtn" style="color:#d1ff48;font-family:var(--font-mono);font-size:0.72rem;">&#9654; Run healthcheck</button>
+              <span>LIVE SANDBOX · 4 MODULES</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="facts-4">
+          <div class="fact-cell"><strong>HookGuard</strong><span>HMAC SHA-256 + dead-letter replay</span></div>
+          <div class="fact-cell"><strong>Fleetorch</strong><span>Isolated multi-agent orchestration</span></div>
+          <div class="fact-cell"><strong>Mnemium</strong><span>Hybrid local memory &amp; citations</span></div>
+          <div class="fact-cell"><strong>Zero SaaS Lock-in</strong><span>Runs on your own server or VPC</span></div>
+        </div>
+      </section>
+
+      <div class="rule"></div>
+
+      <section class="sec inner" id="replay">
+        <span class="sec-badge">Replay of a real run, sped up</span>
+        <h2>Watch a workflow handle real traffic</h2>
+        <p class="sec-desc">Pick a recorded scenario or enter your own event below. Step through HMAC verification, schema parsing, and atomic writes—nothing leaves your browser.</p>
+
+        <div class="task-3">
+          <button type="button" class="task-card" data-rep="crm" aria-pressed="true"><strong>Qualify WhatsApp lead &rarr; CRM</strong><span>POST /webhook/lead</span></button>
+          <button type="button" class="task-card" data-rep="inv" aria-pressed="false"><strong>Parse GST invoice &rarr; CSV</strong><span>POST /webhook/payment</span></button>
+          <button type="button" class="task-card" data-rep="rag" aria-pressed="false"><strong>Grounded SOP lookup</strong><span>POST /ask</span></button>
+        </div>
+
+        <form class="custom-bar" id="customRepForm">
+          <input id="customRepInp" placeholder="Or describe a custom webhook event to replay..." aria-label="Custom replay event" />
+          <button type="submit" class="btn btn--raised">Replay</button>
+        </form>
+
+        <div class="replay-win">
+          <div class="replay-top"><span id="repTitle">Recorded run · whatsapp-lead</span><span id="repState">READY</span></div>
+          <div class="replay-stage" id="repStage">
+            <div class="replay-empty">
+              <p style="font-size:0.86rem;color:var(--fg-muted);max-width:44ch;">Pick a task above or click below to replay each verified execution step inside the runtime window.</p>
+              <button type="button" class="btn btn--accent" id="startRepBtn">Start with: Qualify WhatsApp lead</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="rule"></div>
+
+      <section class="sec inner" id="features">
+        <div class="sec-icon">{ }</div>
+        <h2>Everything a pipeline needs, in one window</h2>
+        <p class="sec-desc">Webhooks, structured diffs, interactive human approvals, and latency telemetry live side by side instead of scattered across five SaaS tabs.</p>
+
+        <div class="bento-2">
+          <article class="bento-card">
+            <h3>Every workflow, grouped</h3>
+            <p>Leads, invoices, SOP chunks, and n8n exports organized by domain with typed endpoint contracts.</p>
+            <div class="bento-ui">
+              <div>▸ workflows/01-whatsapp-crm/ <span style="color:var(--ok-text);float:right;">200 OK</span></div>
+              <div>▸ workflows/02-gst-ocr-csv/ <span style="color:var(--ok-text);float:right;">18% GST</span></div>
+              <div>▸ workflows/03-rag-sop-copilot/ <span style="color:var(--accent-text);float:right;">CITED</span></div>
+              <div>▸ workflows/04-lead-intent-scorer/ <span style="color:var(--ok-text);float:right;">READY</span></div>
+            </div>
+          </article>
+          <article class="bento-card">
+            <h3>Inline schema diffs</h3>
+            <p>Every extraction validates field types—skipping invoice header IDs while locking arithmetic totals.</p>
+            <div class="bento-ui">
+              <div class="diff-line diff-del">- "header_id": "INV-2026-1142" (ignored)</div>
+              <div class="diff-line diff-add">+ "subtotal": 39500.00</div>
+              <div class="diff-line diff-add">+ "gst_18": 7110.00</div>
+              <div class="diff-line diff-add">+ "grand_total": 46610.00</div>
+            </div>
+          </article>
+        </div>
+
+        <div class="bento-3">
+          <article class="bento-card">
+            <h3>Approvals stay approvals</h3>
+            <p>Low-confidence extractions or anomalies pause in Slack/WhatsApp until a human approves.</p>
+            <div class="bento-ui">
+              <div id="bentoAppStatus" style="color:var(--warn-text);">⚠ VAT delta flagged (+410)</div>
+              <div style="display:flex;gap:6px;margin-top:4px;">
+                <button type="button" id="bentoAppBtn" style="padding:4px 10px;border-radius:4px;background:var(--accent);color:#fff;font-size:0.74rem;">Approve</button>
+                <button type="button" id="bentoHoldBtn" style="padding:4px 10px;border-radius:4px;border:1px solid var(--border-strong);font-size:0.74rem;">Hold</button>
+              </div>
+            </div>
+          </article>
+          <article class="bento-card">
+            <h3>Latency, in the open</h3>
+            <p>Track p95 webhook execution across endpoints without guesswork.</p>
+            <div class="bento-ui">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;"><strong style="font-size:1.15rem;color:var(--fg);" id="barHoverLabel">410ms</strong><span style="color:var(--ok-text);">p95 · 0 drops</span></div>
+              <svg viewBox="0 0 200 46" style="width:100%;height:46px;" aria-label="Latency telemetry bars">
+                <rect class="t-bar" data-info="whatsapp-crm · 340ms" x="4" y="22" width="14" height="22" rx="2" fill="var(--accent)" opacity="0.55"/>
+                <rect class="t-bar" data-info="gst-parser · 190ms" x="24" y="14" width="14" height="30" rx="2" fill="var(--accent)" opacity="0.7"/>
+                <rect class="t-bar" data-info="sop-copilot · 410ms" x="44" y="18" width="14" height="26" rx="2" fill="var(--accent)" opacity="0.6"/>
+                <rect class="t-bar" data-info="lead-scorer · 260ms" x="64" y="8" width="14" height="36" rx="2" fill="var(--lime)"/>
+                <rect class="t-bar" data-info="hmac-verify · 11ms" x="84" y="16" width="14" height="28" rx="2" fill="var(--accent)" opacity="0.8"/>
+                <rect class="t-bar" data-info="idempotency · 8ms" x="104" y="12" width="14" height="32" rx="2" fill="var(--accent)" opacity="0.85"/>
+                <rect class="t-bar" data-info="slack-gate · 82ms" x="124" y="6" width="14" height="38" rx="2" fill="var(--accent)"/>
+                <rect class="t-bar" data-info="sheets-sync · 140ms" x="144" y="19" width="14" height="25" rx="2" fill="var(--accent)" opacity="0.65"/>
+                <rect class="t-bar" data-info="fallback-llm · 310ms" x="164" y="11" width="14" height="33" rx="2" fill="var(--accent)" opacity="0.9"/>
+                <rect class="t-bar" data-info="pg-commit · 24ms" x="184" y="15" width="12" height="29" rx="2" fill="var(--accent)" opacity="0.75"/>
+              </svg>
+            </div>
+          </article>
+          <article class="bento-card">
+            <h3>API &amp; export first</h3>
+            <p>Every UI flow maps cleanly to documented webhook endpoints and exportable workflow JSON.</p>
+            <div class="bento-ui">
+              <div>POST /webhook/lead</div>
+              <div>POST /webhook/payment</div>
+              <div>POST /ask · POST /score</div>
+            </div>
+          </article>
+        </div>
+
+        <article class="bento-card">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;">
+            <div>
+              <h3>One backend, multiple surfaces</h3>
+              <p>A single resilient runtime powers WhatsApp bots, CRM syncs, and custom operations dashboards.</p>
+            </div>
+            <div class="flow-strip" aria-label="Live pipeline trace">
+              <span class="flow-node is-hot">Webhook</span>
+              <span class="flow-wire" aria-hidden="true"></span>
+              <span class="flow-node">HookGuard</span>
+              <span class="flow-wire" aria-hidden="true"></span>
+              <span class="flow-node">Worker</span>
+              <span class="flow-wire" aria-hidden="true"></span>
+              <span class="flow-node" style="color:var(--lime);border-color:color-mix(in srgb,var(--lime) 45%,transparent);">Ledger</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <div class="rule"></div>
+
+      <section class="sec inner" id="tour">
+        <div class="sec-icon">&#9654;</div>
+        <h2>Try the workbench right here</h2>
+        <p class="sec-desc">All four automation engines running on live logic in your browser. Switch modules, test edge payloads, and export CSV or n8n JSON.</p>
+
+        <div class="tour-pills" role="tablist" aria-label="Workbench screens">
+          <button type="button" class="tour-pill" role="tab" data-tab="crm" aria-selected="true">01. WhatsApp &rarr; CRM</button>
+          <button type="button" class="tour-pill" role="tab" data-tab="inv" aria-selected="false">02. Invoice &amp; GST &rarr; CSV</button>
+          <button type="button" class="tour-pill" role="tab" data-tab="rag" aria-selected="false">03. Grounded SOP Copilot</button>
+          <button type="button" class="tour-pill" role="tab" data-tab="lead" aria-selected="false">04. Buyer Lead Scorer</button>
+        </div>
+
+        <div class="app-frame">
+          <div class="replay-top"><span id="wbTitle">01. WhatsApp Lead Qualifier &rarr; CRM</span><span id="wbEnd">POST /webhook/lead</span></div>
+          <div class="app-split">
+            <aside class="app-side">
+              <button type="button" class="app-side-btn" data-tab-link="crm" aria-selected="true"><span>WhatsApp &rarr; CRM</span><span class="mono">01</span></button>
+              <button type="button" class="app-side-btn" data-tab-link="inv" aria-selected="false"><span>Invoice &amp; GST</span><span class="mono">02</span></button>
+              <button type="button" class="app-side-btn" data-tab-link="rag" aria-selected="false"><span>SOP Copilot</span><span class="mono">03</span></button>
+              <button type="button" class="app-side-btn" data-tab-link="lead" aria-selected="false"><span>Lead Scorer</span><span class="mono">04</span></button>
+            </aside>
+            <div class="app-body">
+              <div class="wb-panel" id="p-crm">
+                <div class="wb-grid">
+                  <div style="display:grid;gap:10px;align-content:start;">
+                    <div><label class="lbl" for="crmSender">Sender</label><input class="inp" id="crmSender" value="+91 98201 44120" /></div>
+                    <div><label class="lbl" for="crmMsg">Incoming message</label><textarea class="txt" id="crmMsg">Hi, we need an n8n + WhatsApp CRM bot for our clinic. Launching this week.</textarea></div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                      <button type="button" class="btn btn--accent" id="runCrmBtn">Run qualifier</button>
+                      <button type="button" class="btn btn--raised" onclick="setCrmPreset('+44 7700 900123','Do you offer guest post SEO backlinks or crypto giveaway promo?')">Spam test</button>
+                      <button type="button" class="btn btn--raised" onclick="downloadN8n('whatsapp')">n8n JSON</button>
+                    </div>
+                  </div>
+                  <div>
+                    <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="lbl">Output</span><span class="r-tag" id="crmStatus">READY</span></div>
+                    <pre class="out-pre" id="crmOut">Click "Run qualifier" to test qualification &amp; idempotency.</pre>
+                    <table class="crm-tbl"><thead><tr><th>Sender</th><th>Intent</th><th>Urgency</th><th>Status</th></tr></thead><tbody id="crmRows"></tbody></table>
+                  </div>
+                </div>
+              </div>
+
+              <div class="wb-panel" id="p-inv" style="display:none;">
+                <div class="wb-grid">
+                  <div style="display:grid;gap:10px;align-content:start;">
+                    <div><label class="lbl" for="invText">Raw invoice text</label><textarea class="txt" id="invText" style="min-height:170px;">Invoice: INV-2026-1142
+GSTIN: 27AABCU9603R1ZM
+- AI Workflow Setup: ₹25,000
+- Monthly Maintenance x2: ₹5,000
+- Webhook Audit: ₹4,500</textarea></div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                      <button type="button" class="btn btn--accent" id="runInvBtn">Parse &amp; compute 18% GST</button>
+                      <button type="button" class="btn btn--raised" id="dlCsvBtn">Export CSV</button>
+                      <button type="button" class="btn btn--raised" onclick="downloadN8n('invoice')">n8n JSON</button>
+                    </div>
+                  </div>
+                  <div>
+                    <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="lbl">Structured JSON</span><span class="r-tag" id="invStatus">READY</span></div>
+                    <pre class="out-pre" id="invOut">Click "Parse &amp; compute 18% GST" to extract line items.</pre>
+                  </div>
+                </div>
+              </div>
+
+              <div class="wb-panel" id="p-rag" style="display:none;">
+                <div class="wb-grid">
+                  <div style="display:grid;gap:10px;align-content:start;">
+                    <div><label class="lbl" for="ragQuestion">Question</label><input class="inp" id="ragQuestion" value="What is the SLA and staging verification process?" /></div>
+                    <div><label class="lbl" for="ragDocs">SOP markdown</label><textarea class="txt" id="ragDocs" style="min-height:140px;">## Staging &amp; Verification
+Every workflow deploys to a staging endpoint where real test payloads are verified before final production launch.
+
+## SLA &amp; Incident Response
+Production webhooks include HMAC signature checks and idempotency keys. Critical alerts route to #ops-alerts within 5 minutes.</textarea></div>
+                    <button type="button" class="btn btn--accent" id="runRagBtn">Query grounded SOP</button>
+                  </div>
+                  <div>
+                    <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="lbl">Grounded citation</span><span class="r-tag" id="ragStatus">READY</span></div>
+                    <pre class="out-pre" id="ragOut">Click "Query grounded SOP" to verify citation threshold.</pre>
+                  </div>
+                </div>
+              </div>
+
+              <div class="wb-panel" id="p-lead" style="display:none;">
+                <div class="wb-grid">
+                  <div style="display:grid;gap:10px;align-content:start;">
+                    <div><label class="lbl" for="leadAuthor">Author</label><input class="inp" id="leadAuthor" value="Rohan Mehta" /></div>
+                    <div><label class="lbl" for="leadText">Post body</label><textarea class="txt" id="leadText">Looking for a freelance engineer to build an n8n + WhatsApp AI agent for our sales team. Remote / India timezone preferred, DM your portfolio.</textarea></div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                      <button type="button" class="btn btn--accent" id="runLeadBtn">Score &amp; draft DM</button>
+                      <button type="button" class="btn btn--raised" onclick="setLeadPreset('US Recruiter','We are hiring onsite US citizens only with 5+ years experience.')">Disqualified</button>
+                    </div>
+                  </div>
+                  <div>
+                    <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="lbl">Intent score</span><span class="r-tag" id="leadStatus">READY</span></div>
+                    <pre class="out-pre" id="leadOut">Click "Score &amp; draft DM" to evaluate buyer signals.</pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="rule"></div>
+
+      <section class="sec inner" id="how">
+        <div class="arch-split">
+          <div>
+            <div class="sec-icon">&#9881;</div>
+            <h2>No fragile glue scripts</h2>
+            <p class="sec-desc">Instead of chaining brittle webhooks with unverified retries, every incoming event passes through a typed gateway with atomic locks and model fallbacks.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <a href="https://github.com/msnotfound/hookguard" target="_blank" rel="noopener" class="btn btn--raised">HookGuard &nearr;</a>
+              <a href="https://github.com/msnotfound/fleetorch" target="_blank" rel="noopener" class="btn btn--raised">Fleetorch &nearr;</a>
+              <a href="https://github.com/msnotfound/mnemium" target="_blank" rel="noopener" class="btn btn--raised">Mnemium &nearr;</a>
+            </div>
+          </div>
+          <div class="arch-stack" id="archStack">
+            <div class="arch-node" data-arch="ingest"><div><strong>WhatsApp / Stripe / CRM Webhook</strong><div style="font-size:0.8rem;color:var(--fg-muted);">Signed inbound payload · SHA-256 verification</div></div><span class="mono" style="font-size:0.74rem;">INGEST</span></div>
+            <div class="arch-pipe" aria-hidden="true"></div>
+            <div class="arch-node is-core" data-arch="core"><div><strong>HookGuard + Execution Worker</strong><div style="font-size:0.8rem;color:var(--fg-muted);">Idempotency lock · schema validation · retry queue</div></div><span class="mono" style="font-size:0.74rem;color:var(--accent-text);">CORE</span></div>
+            <div class="arch-pipe is-delay" aria-hidden="true"></div>
+            <div class="arch-node" data-arch="store"><div><strong>Primary Store + Slack / Sheets</strong><div style="font-size:0.8rem;color:var(--fg-muted);">Atomic commit + human hold gate</div></div><span class="mono" style="font-size:0.74rem;">STORE</span></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="rule"></div>
+
+      <section class="sec inner" id="compare">
+        <h2>Where custom pipelines fit</h2>
+        <p class="sec-desc">Honest comparison against hosted automation SaaS and ad-hoc scripts.</p>
+        <div class="cmp-wrap">
+          <table class="cmp-tbl">
+            <thead>
+              <tr><th>Criteria</th><th class="is-ours">Automations Lab Build</th><th>Zapier / Make SaaS</th><th>Ad-hoc Scripts</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Runs inside your VPC</td><td class="is-ours">Yes — runs inside your own VPC / server</td><td>Hosted third-party cloud</td><td>Manual server setup</td></tr>
+              <tr><td>Per-task SaaS markup</td><td class="is-ours">Zero — raw infra only</td><td>Scales up with every run</td><td>Zero</td></tr>
+              <tr><td>Idempotency &amp; HMAC checks</td><td class="is-ours">Built into gateway layer</td><td>Basic webhook triggers</td><td>Usually omitted</td></tr>
+              <tr><td>Inline human approvals</td><td class="is-ours">Slack / WhatsApp pause &amp; resume</td><td>Workarounds required</td><td>Manual</td></tr>
+              <tr><td>Full Git source ownership</td><td class="is-ours">100% yours from day one</td><td>Locked to platform</td><td>Yours</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="rule"></div>
+
+      <section class="sec inner" id="faq">
+        <div class="faq-grid">
+          <div class="faq-sticky">
+            <h2>Technical FAQ</h2>
+            <p class="sec-desc">Source ownership, credentials, hosting, and execution guarantees—straight answers.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <a href="https://github.com/msnotfound" target="_blank" rel="noopener" class="btn btn--raised">GitHub</a>
+              <a href="https://wa.me/919302493307" target="_blank" rel="noopener" class="btn btn--wa">WhatsApp</a>
+            </div>
+          </div>
+          <div class="faq-list">
+            <details class="faq-item" open><summary>Do I own the code, prompts, and n8n JSON? <span>+</span></summary><p>Yes. Everything lives in your Git repository and deploys to your own VPS, Docker host, or n8n instance with zero ongoing licensing fees.</p></details>
+            <details class="faq-item"><summary>Can non-AI automations run without any LLM costs? <span>+</span></summary><p>Yes. Deterministic webhook routing, regex/OCR invoice parsing, CSV ledger syncs, and CRM deduplication run with zero LLM token usage.</p></details>
+            <details class="faq-item"><summary>Where do API keys and credentials live? <span>+</span></summary><p>All credentials stay strictly inside your own `.env` or secret manager on your server—never routed through third-party wrapper accounts.</p></details>
+            <details class="faq-item"><summary>How do I discuss a custom workflow? <span>+</span></summary><p>Use the floating Quote Estimator widget in the bottom-right corner at any scroll point to configure an AI or non-AI workflow brief, or message directly on WhatsApp.</p></details>
+          </div>
+        </div>
+      </section>
+
+      <div class="rule"></div>
+
+      <section class="closing inner">
+        <h2>Bring your workflows out of brittle scripts.</h2>
+        <p class="sec-desc" style="margin:0 auto 24px;">Test the live modules above, inspect the open-source architecture, or open the floating Quote Estimator whenever you are ready.</p>
+        <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+          <a href="#tour" class="btn btn--accent">Try Workbench Live</a>
+          <a href="https://wa.me/919302493307" target="_blank" rel="noopener" class="btn btn--raised">Message on WhatsApp</a>
+        </div>
+      </section>
+
+      <footer>
+        <div class="inner">
+          <div class="foot-cols">
+            <div>
+              <strong style="display:block;margin-bottom:8px;">Automations Lab · Mayank Sahu</strong>
+              <p>Inspectable AI &amp; deterministic webhook pipelines engineered for your own infrastructure.</p>
+            </div>
+            <div>
+              <h4>Modules</h4>
+              <ul>
+                <li><a href="#tour">WhatsApp &rarr; CRM</a></li>
+                <li><a href="#tour">Invoice &amp; GST &rarr; CSV</a></li>
+                <li><a href="#tour">SOP Copilot</a></li>
+                <li><a href="#tour">Lead Scorer</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4>Open Source</h4>
+              <ul>
+                <li><a href="https://github.com/msnotfound/hookguard" target="_blank" rel="noopener">HookGuard</a></li>
+                <li><a href="https://github.com/msnotfound/fleetorch" target="_blank" rel="noopener">Fleetorch</a></li>
+                <li><a href="https://github.com/msnotfound/mnemium" target="_blank" rel="noopener">Mnemium</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4>Elsewhere</h4>
+              <ul>
+                <li><a href="../">Studio Folio</a></li>
+                <li><a href="https://mayanksahu.dev/" target="_blank" rel="noopener">Systems Profile</a></li>
+                <li><a href="https://github.com/msnotfound" target="_blank" rel="noopener">GitHub</a></li>
+                <li><a href="mailto:108mayanksahu@gmail.com">Email</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="watermark" aria-hidden="true">automations</div>
+      </footer>
+    </div>
+  </main>
+
+  <!-- Floating Scroll-Sticky Quote Estimator Widget (Expanded on click only) -->
+  <aside class="est-float" id="estFloat" aria-label="Quote Estimator Widget">
+    <div class="est-panel" id="estPanel" role="region" aria-labelledby="estModalTitle" aria-hidden="true">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div>
+          <h3 id="estModalTitle" style="font-family:var(--font-heading);font-size:1.08rem;font-weight:600;">AI / Non-AI Quote Estimator</h3>
+          <div class="mono" style="font-size:0.7rem;color:var(--fg-subtle);">Configure workflow brief · private</div>
+        </div>
+        <button type="button" id="closeEstBtn" class="btn btn--raised btn-icon" aria-label="Minimize Quote Estimator" title="Minimize" style="width:30px;height:30px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div>
+        <span class="lbl">1. Architecture Track</span>
+        <div class="est-pills" role="radiogroup" aria-label="Architecture track">
+          <button type="button" class="est-pill" data-track="AI Workflow / Agent" aria-pressed="true">AI Workflow / Agent</button>
+          <button type="button" class="est-pill" data-track="Non-AI Deterministic Pipeline" aria-pressed="false">Non-AI Webhook / Sync</button>
+        </div>
+        <span class="lbl">2. Integrations</span>
+        <div class="est-pills">
+          <button type="button" class="est-pill" data-int="WhatsApp / Slack Triage" aria-pressed="true">WhatsApp / Slack</button>
+          <button type="button" class="est-pill" data-int="CRM / Sheets / Postgres" aria-pressed="false">CRM / Postgres</button>
+          <button type="button" class="est-pill" data-int="Invoice / GST Parser" aria-pressed="false">Invoice / GST</button>
+          <button type="button" class="est-pill" data-int="Admin Dashboard" aria-pressed="false">Admin Dashboard</button>
+        </div>
+        <span class="lbl">3. Notes (optional)</span>
+        <input class="inp" id="estNotes" placeholder="Describe your trigger &amp; destination..." style="margin-bottom:12px;" />
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <a id="estWa" href="#" target="_blank" rel="noopener" class="btn btn--wa" style="flex:1;">Send Brief on WhatsApp</a>
+          <a id="estMail" href="#" class="btn btn--accent">Email</a>
+          <button type="button" id="estCopy" class="btn btn--raised">Copy</button>
+        </div>
+        <div class="mono" id="estCopyNote" style="font-size:0.72rem;color:var(--ok-text);margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <button type="button" class="est-launcher" id="estToggleBtn" aria-expanded="false" aria-controls="estPanel">
+      <span class="est-launcher-dot" aria-hidden="true"></span>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4" y="2" width="16" height="20" rx="2"/>
+        <line x1="8" y1="6" x2="16" y2="6"/>
+        <line x1="8" y1="10" x2="10" y2="10"/><line x1="14" y1="10" x2="16" y2="10"/>
+        <line x1="8" y1="14" x2="10" y2="14"/><line x1="14" y1="14" x2="16" y2="14"/>
+        <line x1="8" y1="18" x2="10" y2="18"/><line x1="14" y1="18" x2="16" y2="18"/>
+      </svg>
+      <span>Quote Estimator</span>
+      <svg class="est-launcher-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="18 15 12 9 6 15"/>
+      </svg>
+    </button>
+  </aside>
+
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script>
+    const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const HAS_GSAP = Boolean(window.gsap && window.ScrollTrigger && !REDUCED_MOTION);
+
+    // Icon-only Theme Toggle with tactile rotation pulse
+    const themeBtn = document.getElementById("themeBtn");
+    themeBtn.addEventListener("click", () => {
+      const h = document.documentElement;
+      const next = h.dataset.theme === "dark" ? "light" : "dark";
+      h.dataset.theme = next;
+      themeBtn.setAttribute("aria-pressed", String(next === "dark"));
+      if (HAS_GSAP) {
+        gsap.fromTo(themeBtn.querySelectorAll(".theme-ico"), { rotate: -35, scale: 0.78 }, { rotate: 0, scale: 1, duration: 0.42, ease: "back.out(1.7)", clearProps: "transform" });
+      }
+    });
+
+    // Pointer Spotlight Tracker for terminal & bento cards
+    document.querySelectorAll("#heroTerm, .bento-card").forEach((card) => {
+      let rafId = 0;
+      card.addEventListener("pointermove", (e) => {
+        if (rafId) return;
+        const rect = card.getBoundingClientRect();
+        const x = (((e.clientX - rect.left) / rect.width) * 100).toFixed(1);
+        const y = (((e.clientY - rect.top) / rect.height) * 100).toFixed(1);
+        rafId = requestAnimationFrame(() => {
+          card.style.setProperty("--mx", `${x}%`);
+          card.style.setProperty("--my", `${y}%`);
+          rafId = 0;
+        });
+      });
+    });
+
+    // Lenis Smooth Scroll + GSAP ScrollTrigger Choreography
+    let lenis = null;
+    if (HAS_GSAP) {
+      gsap.registerPlugin(ScrollTrigger);
+      const scrollTriggers = [];
+
+      if (window.Lenis) {
+        lenis = new Lenis({
+          duration: 1.05,
+          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+          smoothWheel: true,
+          wheelMultiplier: 0.95
+        });
+        lenis.on("scroll", ScrollTrigger.update);
+        gsap.ticker.add((time) => { lenis.raf(time * 1000); });
+        gsap.ticker.lagSmoothing(0);
+      }
+
+      // Smooth anchor navigation via Lenis
+      document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+        const href = anchor.getAttribute("href");
+        if (!href || href === "#") return;
+        anchor.addEventListener("click", (e) => {
+          const target = document.querySelector(href);
+          if (!target) return;
+          e.preventDefault();
+          if (lenis) lenis.scrollTo(target, { offset: -74, duration: 1.05 });
+          else target.scrollIntoView({ behavior: "smooth" });
+        });
+      });
+
+      // Scroll progress hairline + sticky header elevation
+      const hdr = document.querySelector(".hdr");
+      const scrollLine = document.getElementById("scrollLine");
+      ScrollTrigger.create({
+        start: 0,
+        end: "max",
+        onUpdate: (s) => {
+          scrollLine.style.transform = `scaleX(${s.progress.toFixed(4)})`;
+          hdr.classList.toggle("is-scrolled", window.scrollY > 18);
+        }
+      });
+
+      // Hero Entrance Timeline (Masked display typography + staggered sub-elements)
+      const heroTl = gsap.timeline({ defaults: { ease: "power4.out" } });
+      heroTl
+        .from(".hero h1 .line-inner", { yPercent: 108, duration: 0.9, stagger: 0.1, clearProps: "transform" })
+        .from(".hero-sub, .hero-ctas", { y: 18, opacity: 0, duration: 0.7, stagger: 0.09, ease: "power3.out", clearProps: "transform,opacity" }, "-=0.55")
+        .from(".term-poster", { y: 26, opacity: 0, scale: 0.985, duration: 0.8, ease: "power3.out", clearProps: "transform,opacity" }, "-=0.5")
+        .from("#termLiveLines > div", { x: -12, opacity: 0, duration: 0.5, stagger: 0.12, ease: "power2.out", clearProps: "transform,opacity" }, "-=0.4")
+        .from(".facts-4 .fact-cell", { y: 14, opacity: 0, duration: 0.5, stagger: 0.06, ease: "power2.out", clearProps: "transform,opacity" }, "-=0.35");
+
+      // Scroll-scrubbed subtle 3D settle & parallax on hero terminal stage
+      gsap.fromTo(".term-stage", { rotateX: 4, y: 0 }, {
+        rotateX: 0, y: -16, ease: "none",
+        scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: 0.8 }
+      });
+
+      // Floating estimator soft arrival
+      gsap.from("#estFloat", { y: 24, opacity: 0, duration: 0.65, delay: 0.55, ease: "power3.out", clearProps: "transform,opacity" });
+
+      // Bulletproof Reveal Helper: one-shot independent tweens that can never rewind or lock at opacity 0
+      const pendingReveals = [];
+      function revealGroup(targets, vars, triggerEl) {
+        const els = gsap.utils.toArray(targets);
+        if (!els.length) return;
+        const trigger = typeof triggerEl === "string" ? document.querySelector(triggerEl) : (triggerEl || els[0]);
+        if (!trigger) return;
+        let played = false;
+        const fromState = { y: vars.y ?? 22, x: vars.x ?? 0, scale: vars.scale ?? 1, scaleY: vars.scaleY ?? 1 };
+        const toState = {
+          y: 0, x: 0, scale: 1, scaleY: 1,
+          duration: vars.duration ?? 0.65,
+          stagger: vars.stagger ?? 0.07,
+          ease: vars.ease || "power3.out",
+          clearProps: vars.clearProps || "transform,opacity"
+        };
+        if (vars.opacity !== false) {
+          fromState.opacity = vars.opacity ?? 0;
+          toState.opacity = 1;
+        }
+        if (vars.transformOrigin) toState.transformOrigin = vars.transformOrigin;
+
+        if (trigger.getBoundingClientRect().top > window.innerHeight * 0.96) {
+          gsap.set(els, fromState);
+        } else {
+          played = true;
+          gsap.fromTo(els, fromState, toState);
+        }
+
+        function runReveal(immediate) {
+          if (played) return;
+          played = true;
+          if (immediate) gsap.set(els, { clearProps: "transform,opacity" });
+          else gsap.fromTo(els, fromState, toState);
+        }
+
+        const st = ScrollTrigger.create({
+          trigger,
+          start: vars.start || "top 95%",
+          once: true,
+          onEnter: () => runReveal(false),
+          onEnterBack: () => runReveal(false)
+        });
+        pendingReveals.push({ trigger, runReveal, st, isPlayed: () => played });
+      }
+
+      document.querySelectorAll(".sec").forEach((sec) => {
+        const heads = sec.querySelectorAll(".sec-icon, .sec-badge, h2, .sec-desc");
+        revealGroup(heads, { y: 20, stagger: 0.07, duration: 0.65 }, sec);
+      });
+
+      revealGroup("#replay .task-card", { y: 20, stagger: 0.08 }, "#replay .task-3");
+      revealGroup("#replay .custom-bar, #replay .replay-win", { y: 22, stagger: 0.1 }, "#replay .custom-bar");
+      revealGroup("#features .bento-card", { y: 26, scale: 0.985, stagger: 0.07 }, "#features .bento-2");
+      revealGroup("#features .diff-line", { x: -14, y: 0, stagger: 0.07, duration: 0.45 }, "#features .diff-line");
+      revealGroup("#features .t-bar", { scaleY: 0, y: 0, opacity: false, transformOrigin: "50% 100%", stagger: 0.04, duration: 0.65, ease: "power4.out", clearProps: "transform" }, "#features svg");
+      revealGroup("#tour .tour-pill", { y: 12, stagger: 0.05, duration: 0.45 }, "#tour .tour-pills");
+      revealGroup("#tour .app-frame", { y: 24, duration: 0.72 }, "#tour .app-frame");
+      revealGroup("#how .arch-node", { x: 24, y: 0, stagger: 0.1, duration: 0.6 }, "#how .arch-stack");
+      revealGroup("#compare tbody tr", { x: -12, y: 0, stagger: 0.06, duration: 0.48 }, "#compare tbody");
+      revealGroup("#faq .faq-item", { y: 14, stagger: 0.06, duration: 0.5 }, "#faq .faq-list");
+      revealGroup(".closing h2, .closing .sec-desc, .closing .btn", { y: 20, stagger: 0.07, duration: 0.65 }, ".closing");
+
+      // Scrubbed Watermark depth settle
+      gsap.fromTo(".watermark", { yPercent: 14, scale: 0.93 }, {
+        yPercent: -2, scale: 1, ease: "none",
+        scrollTrigger: { trigger: "footer", start: "top 96%", end: "bottom bottom", scrub: 0.9 }
+      });
+
+      function flushPassedReveals() {
+        const vh = window.innerHeight;
+        pendingReveals.forEach((item) => {
+          if (item.isPlayed()) return;
+          const rect = item.trigger.getBoundingClientRect();
+          if (rect.top <= vh * 0.98) {
+            item.runReveal(rect.bottom < 0);
+            item.st.kill();
+          }
+        });
+      }
+      if (lenis) lenis.on("scroll", flushPassedReveals);
+      window.addEventListener("scroll", flushPassedReveals, { passive: true });
+      window.addEventListener("hashchange", () => setTimeout(flushPassedReveals, 80));
+      setTimeout(flushPassedReveals, 300);
+    }
+
+    // Continuous synchronized signal highlight on Bento 6 topology nodes
+    const flowNodes = document.querySelectorAll(".flow-strip .flow-node");
+    if (flowNodes.length && !REDUCED_MOTION) {
+      let fIdx = 0;
+      setInterval(() => {
+        flowNodes.forEach((n, i) => n.classList.toggle("is-hot", i === fIdx));
+        fIdx = (fIdx + 1) % flowNodes.length;
+      }, 1500);
+    }
+
+    // Architecture layer interactive inspection
+    const archNodes = document.querySelectorAll("#archStack .arch-node");
+    archNodes.forEach((node) => {
+      node.addEventListener("click", () => {
+        archNodes.forEach((n) => n.classList.toggle("is-core", n === node));
+        if (HAS_GSAP) gsap.fromTo(node, { scale: 0.985 }, { scale: 1, duration: 0.3, ease: "back.out(2)", clearProps: "transform" });
+      });
+    });
+
+    // Hero live healthcheck with staggered line entry
+    let hcRun = 0;
+    document.getElementById("heroCheckBtn").addEventListener("click", () => {
+      hcRun += 1;
+      const box = document.getElementById("termLiveLines");
+      box.innerHTML = `<div style="color:#6ee7b7;">&nbsp; ✓ GET /health -> 200 OK (pg_pool=ready, hmac=enabled, run=#${hcRun}, 9ms)</div><div style="color:#7cb3ff;">&nbsp; ✓ Replay queue idle · 0 dead-letter events · pg lock clean</div>`;
+      if (HAS_GSAP) {
+        gsap.from(box.children, { x: -10, opacity: 0, duration: 0.35, stagger: 0.1, ease: "power2.out", clearProps: "transform,opacity" });
+      }
+    });
+
+    // Bento interactive approvals & bar hover
+    document.getElementById("bentoAppBtn").addEventListener("click", () => {
+      const s = document.getElementById("bentoAppStatus");
+      s.style.color = "var(--ok-text)"; s.textContent = "✓ Approved -> 200 COMMITTED";
+      if (HAS_GSAP) gsap.fromTo(s, { scale: 0.96 }, { scale: 1, duration: 0.25, ease: "back.out(2)", clearProps: "transform" });
+    });
+    document.getElementById("bentoHoldBtn").addEventListener("click", () => {
+      const s = document.getElementById("bentoAppStatus");
+      s.style.color = "var(--warn-text)"; s.textContent = "⏸ Held safely in #finance-approvals";
+      if (HAS_GSAP) gsap.fromTo(s, { scale: 0.96 }, { scale: 1, duration: 0.25, ease: "back.out(2)", clearProps: "transform" });
+    });
+    document.querySelectorAll(".t-bar").forEach((bar) => {
+      bar.addEventListener("mouseenter", () => { document.getElementById("barHoverLabel").textContent = bar.dataset.info; });
+      bar.addEventListener("mouseleave", () => { document.getElementById("barHoverLabel").textContent = "410ms"; });
+    });
+
+    // Replay section
+    const REPS = {
+      crm: { label: "Qualify WhatsApp lead", steps: [["01", "ingest.verify_hmac", "Verified WhatsApp signature evt_8821 (11ms)", "ok"], ["02", "db.idempotency_lock", "Locked key +919820144120:msg_8821 (0 duplicates)", "ok"], ["03", "agent.classify_intent", "Tagged intent=business_automation, priority=high", "ok"], ["04", "crm.upsert_sync", "Synced lead row + dispatched confirmation link", "ok"]] },
+      inv: { label: "Parse GST invoice", steps: [["01", "webhook.ocr_ingest", "Accepted INV-2026-1142 payload", "ok"], ["02", "parser.skip_headers", "Ignored header metadata lines cleanly", "ok"], ["03", "gst.compute_18pct", "Subtotal 39,500 + GST 7,110 = 46,610.00", "ok"], ["04", "ledger.export_csv", "Generated CSV ledger & appended Sheets row", "ok"]] },
+      rag: { label: "Grounded SOP lookup", steps: [["01", "rag.tokenize_query", "Parsed query terms & filtered stopwords", "ok"], ["02", "rag.score_chunks", "Matched sop.md#sec-0 (confidence 0.86)", "ok"], ["03", "guard.threshold_gate", "Score >= 0.25 -> grounded response permitted", "ok"], ["04", "reply.with_citation", "Returned policy answer with source citation", "ok"]] }
+    };
+    let activeRep = "crm", repTimers = [];
+    function playRep(key, customText) {
+      repTimers.forEach(clearTimeout); repTimers = [];
+      const stage = document.getElementById("repStage"); stage.innerHTML = "";
+      document.getElementById("repState").textContent = "REPLAYING...";
+      const list = customText
+        ? [["01", "ingest.verify_hmac", `Accepted custom payload: "${customText.slice(0, 50)}"`, "ok"], ["02", "schema.validate", "Verified JSON schema & idempotency lock", "ok"], ["03", "policy.guard", "Applied threshold guardrail check", "warn"], ["04", "runtime.commit", "Committed cleanly with audit trace", "ok"]]
+        : REPS[key].steps;
+      document.getElementById("repTitle").textContent = customText ? `Custom run · ${customText.slice(0, 28)}` : `Recorded run · ${key}`;
+      list.forEach(([num, fn, msg, kind], i) => {
+        repTimers.push(setTimeout(() => {
+          const row = document.createElement("div"); row.className = "r-step";
+          row.innerHTML = `<span class="mono" style="font-size:0.74rem;color:var(--fg-subtle);">${num}</span><div><strong class="mono" style="font-size:0.78rem;">${fn}</strong><div style="font-size:0.84rem;color:var(--fg-muted);">${msg}</div></div><span class="r-tag ${kind === "warn" ? "is-warn" : ""}">${kind.toUpperCase()}</span>`;
+          stage.appendChild(row);
+          if (HAS_GSAP) gsap.from(row, { x: -12, opacity: 0, duration: 0.34, ease: "power3.out", clearProps: "transform,opacity" });
+          if (i === list.length - 1) document.getElementById("repState").textContent = "200 COMPLETED";
+        }, i * 190));
+      });
+    }
+    document.querySelectorAll(".task-card").forEach((b) => b.addEventListener("click", () => {
+      document.querySelectorAll(".task-card").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      activeRep = b.dataset.rep;
+      document.getElementById("startRepBtn").textContent = `Start with: ${REPS[activeRep].label}`;
+      playRep(activeRep);
+    }));
+    document.getElementById("startRepBtn").addEventListener("click", () => playRep(activeRep));
+    document.getElementById("customRepForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      playRep(null, document.getElementById("customRepInp").value.trim() || "Stripe invoice webhook");
+    });
+
+    // Workbench tabs with smooth crossfade
+    const META = { crm: ["01. WhatsApp Lead Qualifier -> CRM", "POST /webhook/lead"], inv: ["02. Invoice & GST Parser -> CSV", "POST /webhook/payment"], rag: ["03. Grounded SOP Copilot", "POST /ask"], lead: ["04. Buyer-Intent Lead Scorer", "POST /score"] };
+    function switchTab(id) {
+      document.querySelectorAll(".tour-pill, .app-side-btn").forEach((el) => {
+        el.setAttribute("aria-selected", String((el.dataset.tab || el.dataset.tabLink) === id));
+      });
+      document.querySelectorAll(".wb-panel").forEach((p) => {
+        const show = p.id === `p-${id}`;
+        p.style.display = show ? "block" : "none";
+        if (show && HAS_GSAP) gsap.fromTo(p, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.28, ease: "power2.out", clearProps: "transform,opacity" });
+      });
+      document.getElementById("wbTitle").textContent = META[id][0];
+      document.getElementById("wbEnd").textContent = META[id][1];
+    }
+    document.querySelectorAll(".tour-pill, .app-side-btn").forEach((el) => el.addEventListener("click", () => switchTab(el.dataset.tab || el.dataset.tabLink)));
+
+    // 01 CRM
+    const WA_BOOKING = "https://wa.me/919302493307?text=Hi%20Mayank%2C%20I%27d%20like%20to%20discuss%20an%20automation%20pipeline.";
+    const crmStore = [], seenKeys = new Set();
+    function setCrmPreset(s, m) { document.getElementById("crmSender").value = s; document.getElementById("crmMsg").value = m; }
+    document.getElementById("runCrmBtn").addEventListener("click", () => {
+      const sender = document.getElementById("crmSender").value.trim() || "unknown";
+      const msg = document.getElementById("crmMsg").value.trim();
+      const key = `${sender}:${msg}`;
+      if (seenKeys.has(key)) {
+        document.getElementById("crmStatus").textContent = "DEDUPLICATED";
+        document.getElementById("crmOut").textContent = JSON.stringify({ deduplicated: true, reason: "Idempotency key already processed" }, null, 2);
+        return;
+      }
+      seenKeys.add(key);
+      const low = msg.toLowerCase();
+      let intent = "general_inquiry";
+      if (/(n8n|automation|workflow|zapier|make\.com|crm)/.test(low)) intent = "business_automation";
+      else if (/(agent|chatbot|whatsapp bot|ai|rag|llm)/.test(low)) intent = "ai_agent_build";
+      const urgency = /(urgent|asap|this week|launch)/.test(low) ? "high" : "standard";
+      const spam = /(seo backlink|guest post|crypto giveaway)/.test(low);
+      const qualified = !spam && (intent !== "general_inquiry" || urgency === "high");
+      crmStore.unshift({ sender, intent, urgency, status: qualified ? "QUALIFIED" : "FILTERED" });
+      const tbody = document.getElementById("crmRows"); tbody.replaceChildren();
+      crmStore.slice(0, 5).forEach((r) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td class="mono">${r.sender}</td><td>${r.intent}</td><td class="mono">${r.urgency}</td><td><strong>${r.status}</strong></td>`;
+        tbody.appendChild(tr);
+      });
+      document.getElementById("crmStatus").textContent = qualified ? "QUALIFIED" : "FILTERED";
+      document.getElementById("crmOut").textContent = JSON.stringify({ deduplicated: false, qualification: { intent, urgency, qualified, booking_link: qualified ? WA_BOOKING : null } }, null, 2);
+    });
+
+    // 02 Invoice
+    let lastInvoice = null;
+    function runInvoiceParser() {
+      const raw = document.getElementById("invText").value;
+      const gstin = (raw.match(/\b\d{2}[A-Z]{5}\d{4}[A-Z]{1}[A-Z\d]{1}Z[A-Z\d]{1}\b/) || [null])[0];
+      const invMatch = raw.match(/(?:Invoice(?:\s*No\.?)?[#:\s-]+)((?:INV-)?[A-Z0-9-]+)/i);
+      const items = [];
+      for (const line of raw.split(/\r?\n/)) {
+        if (/^\s*(?:invoice|gstin|date|bill\s*to)\b/i.test(line)) continue;
+        const m = line.match(/^\s*[-*]?\s*(.+?)\s*(?:x(\d+))?\s*[:\-]\s*(?:₹|INR|Rs\.?|\$)?\s*(\d[\d,]*(?:\.\d+)?)\s*$/i);
+        if (m) {
+          const qty = Number(m[2] || 1), unit = Number(m[3].replace(/,/g, ""));
+          items.push({ description: m[1].trim(), qty, unit_price: unit, line_total: Number((qty * unit).toFixed(2)) });
+        }
+      }
+      const subtotal = Number(items.reduce((s, i) => s + i.line_total, 0).toFixed(2));
+      const gst_18 = Number((subtotal * 0.18).toFixed(2));
+      const grand_total = Number((subtotal + gst_18).toFixed(2));
+      lastInvoice = { invoice_no: invMatch ? invMatch[1] : "INV-AUTO-001", gstin, items, subtotal, gst_18, grand_total };
+      document.getElementById("invStatus").textContent = `TOTAL ${grand_total.toLocaleString("en-IN")}`;
+      document.getElementById("invOut").textContent = JSON.stringify(lastInvoice, null, 2);
+    }
+    document.getElementById("runInvBtn").addEventListener("click", runInvoiceParser);
+    document.getElementById("dlCsvBtn").addEventListener("click", () => {
+      if (!lastInvoice) runInvoiceParser();
+      const rows = [["Invoice", "GSTIN", "Description", "Qty", "UnitPrice", "LineTotal"]];
+      lastInvoice.items.forEach((i) => rows.push([lastInvoice.invoice_no, lastInvoice.gstin || "", i.description, i.qty, i.unit_price, i.line_total]));
+      rows.push(["", "", "GST 18%", "", "", lastInvoice.gst_18], ["", "", "GRAND TOTAL", "", "", lastInvoice.grand_total]);
+      const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      const a = document.createElement("a"); a.href = url; a.download = `${lastInvoice.invoice_no}.csv`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    // 03 RAG
+    const STOPWORDS = new Set(["the", "and", "for", "with", "that", "this", "from", "are", "was", "were", "what", "how", "when", "where", "who", "you", "your", "can", "into", "not"]);
+    document.getElementById("runRagBtn").addEventListener("click", () => {
+      const q = document.getElementById("ragQuestion").value.toLowerCase();
+      const docs = document.getElementById("ragDocs").value;
+      const qToks = new Set((q.match(/[a-z0-9]+/g) || []).filter((w) => w.length > 2 && !STOPWORDS.has(w)));
+      const chunks = docs.split(/\n(?=## )/).map((t, i) => ({ source: `sop.md#sec-${i}`, text: t.trim() })).filter((c) => c.text.length > 15);
+      const scored = chunks.map((c) => {
+        const cToks = new Set((c.text.toLowerCase().match(/[a-z0-9]+/g) || []).filter((w) => w.length > 2 && !STOPWORDS.has(w)));
+        let hit = 0; qToks.forEach((t) => { if (cToks.has(t)) hit++; });
+        return { score: qToks.size ? hit / qToks.size : 0, chunk: c };
+      }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
+      if (!scored.length || scored[0].score < 0.25) {
+        document.getElementById("ragStatus").textContent = "ESCALATED";
+        document.getElementById("ragOut").textContent = JSON.stringify({ grounded: false, escalate_to_human: true, answer: "No matching SOP policy found." }, null, 2);
+      } else {
+        document.getElementById("ragStatus").textContent = `CITED (${scored[0].score.toFixed(2)})`;
+        document.getElementById("ragOut").textContent = JSON.stringify({ grounded: true, confidence: Number(scored[0].score.toFixed(2)), answer: scored[0].chunk.text, citations: scored.slice(0, 2).map((s) => s.chunk.source) }, null, 2);
+      }
+    });
+
+    // 04 Lead Scorer
+    function setLeadPreset(a, t) { document.getElementById("leadAuthor").value = a; document.getElementById("leadText").value = t; }
+    const hasTerm = (low, term) => (term.length <= 4 && /^[a-z0-9]+$/.test(term)) ? new RegExp(`\\b${term}\\b`).test(low) : low.includes(term);
+    document.getElementById("runLeadBtn").addEventListener("click", () => {
+      const author = document.getElementById("leadAuthor").value.trim() || "there";
+      const low = document.getElementById("leadText").value.toLowerCase();
+      const disq = ["us citizens", "green card", "uk only", "usa only", "4+ years", "5+ years", "onsite"].find((d) => hasTerm(low, d));
+      if (disq) {
+        document.getElementById("leadStatus").textContent = "DISQUALIFIED";
+        document.getElementById("leadOut").textContent = JSON.stringify({ eligible: false, score: 0, reason: `Matched disqualifier: ${disq}` }, null, 2);
+        return;
+      }
+      const buyers = ["looking for", "we're hiring", "freelance", "dm your portfolio"].filter((b) => hasTerm(low, b));
+      const autos = ["n8n", "ai agent", "automation", "llm", "chatbot", "whatsapp", "crm"].filter((a) => hasTerm(low, a));
+      const score = Math.min(100, 35 + buyers.length * 12 + autos.length * 10 + (hasTerm(low, "india") || hasTerm(low, "remote") ? 15 : 0));
+      document.getElementById("leadStatus").textContent = `SCORE ${score}/100`;
+      document.getElementById("leadOut").textContent = JSON.stringify({
+        eligible: buyers.length > 0, score, signals: { buyers, autos },
+        draft_dm: `Hi ${author.split(" ")[0]}! Saw your post looking for ${autos.join(", ") || "automation help"}. I build self-hosted AI & webhook pipelines: https://studio.mayanksahu.dev/`
+      }, null, 2);
+    });
+
+    function downloadN8n(kind) {
+      const workflows = {
+        whatsapp: { name: "WhatsApp Lead Qualifier -> CRM", nodes: [{ name: "WhatsApp Webhook", type: "n8n-nodes-base.webhook" }, { name: "Run Qualification Agent", type: "n8n-nodes-base.httpRequest" }] },
+        invoice: { name: "Razorpay/Stripe Invoice -> GST Parser -> Sheets", nodes: [{ name: "Payment Webhook", type: "n8n-nodes-base.webhook" }, { name: "Verify & Compute GST", type: "n8n-nodes-base.httpRequest" }] }
+      };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(workflows[kind], null, 2)], { type: "application/json" }));
+      const a = document.createElement("a"); a.href = url; a.download = `n8n-${kind}-workflow.json`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // Floating Scroll-Sticky Quote Estimator Widget (Collapsed until explicitly clicked)
+    const estFloat = document.getElementById("estFloat");
+    const estPanel = document.getElementById("estPanel");
+    const estToggleBtn = document.getElementById("estToggleBtn");
+    let estTrack = "AI Workflow / Agent";
+
+    function updateEstBrief() {
+      const ints = Array.from(estPanel.querySelectorAll("[data-int][aria-pressed='true']")).map((b) => b.dataset.int);
+      const notes = document.getElementById("estNotes").value.trim();
+      const brief = `Hi Mayank, I'd like a quote:\nTrack: ${estTrack}\nIntegrations: ${ints.join(", ") || "Core pipeline"}${notes ? `\nNotes: ${notes}` : ""}`;
+      document.getElementById("estWa").href = `https://wa.me/919302493307?text=${encodeURIComponent(brief)}`;
+      document.getElementById("estMail").href = `mailto:108mayanksahu@gmail.com?subject=${encodeURIComponent(`Automation Quote: ${estTrack}`)}&body=${encodeURIComponent(brief)}`;
+      document.getElementById("estCopy").dataset.brief = brief;
+    }
+
+    function setEstOpen(open) {
+      if (open) updateEstBrief();
+      estFloat.classList.toggle("is-open", open);
+      estToggleBtn.setAttribute("aria-expanded", String(open));
+      estPanel.setAttribute("aria-hidden", String(!open));
+    }
+
+    estToggleBtn.addEventListener("click", () => setEstOpen(!estFloat.classList.contains("is-open")));
+    document.getElementById("closeEstBtn").addEventListener("click", () => setEstOpen(false));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && estFloat.classList.contains("is-open")) setEstOpen(false); });
+    document.addEventListener("click", (e) => { if (estFloat.classList.contains("is-open") && !estFloat.contains(e.target)) setEstOpen(false); });
+
+    estPanel.querySelectorAll("[data-track]").forEach((b) => b.addEventListener("click", () => {
+      estPanel.querySelectorAll("[data-track]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      estTrack = b.dataset.track; updateEstBrief();
+    }));
+    estPanel.querySelectorAll("[data-int]").forEach((b) => b.addEventListener("click", () => {
+      b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); updateEstBrief();
+    }));
+    document.getElementById("estNotes").addEventListener("input", updateEstBrief);
+    document.getElementById("estCopy").addEventListener("click", async (e) => {
+      try { await navigator.clipboard.writeText(e.currentTarget.dataset.brief || ""); document.getElementById("estCopyNote").textContent = "Brief copied."; }
+      catch { document.getElementById("estCopyNote").textContent = "Use WhatsApp or Email above."; }
+    });
+  </script>
+</body>
+</html>
